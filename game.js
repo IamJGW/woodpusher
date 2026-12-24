@@ -1,0 +1,225 @@
+// The rules around the board: runs, stops, strength, fair trades, rewards, puzzles, the log. No page code here, so tests can play whole runs.
+(function (root) {
+  'use strict';
+  const E = root.WP_ENGINE, { from, to, promo, flag, WORTH, LET } = E;
+  const TYPE = { P: 1, N: 2, B: 3, R: 4, Q: 5, K: 6 };
+  const MAX_STRENGTH = 3;                                 // every piece starts at 1 and grows by upgrades. A capture costs 1; at 0 it is gone.
+  // Area 1. Five rows of three places, then the dungeon. Every row holds one easy fight, one hard fight and one puzzle bench, so a fork is always a real choice.
+  // An entry is [id, enemy, skill for a learner's start, skill for a player's start]. Tuned with test/tune.js.
+  const AREAS = { 1: {
+    rows: 5,
+    easy: [[['fence', 'PPP', 0, 1], ['hens', 'PPPP', 0, 1]], [['stile', 'PPPP', 0, 1], ['colt', 'NPP', 0, 2]], [['colt2', 'NPPP', 1, 2], ['ferret', 'BPPP', 1, 2]], [['pair', 'NBPP', 1, 2], ['orchard', 'BPPPP', 1, 3]], [['pair2', 'NBPPP', 1, 3], ['cart', 'RPPP', 1, 3]]],
+    hard: [[['colt3', 'NPPP', 1, 2], ['ram', 'BPPP', 1, 2]], [['yoke', 'NBPPP', 1, 3], ['mill', 'RPPP', 1, 3]], [['twins', 'NNPPPP', 2, 4], ['mill2', 'RNPPP', 2, 4]], [['forge', 'RBPPPP', 3, 4], ['twins2', 'NNBPPPP', 3, 4]], [['gate', 'RNBPPPP', 3, 4], ['ox', 'RRPPPPP', 3, 4]]],
+    dungeon: [['keeper1', 'RBNPPPPP', 3, 4], ['keeper2', 'RRBNNPPPPPP', 5, 5]] } };
+  const PAY = { easy: { str: 1, cards: ['minor', 'P', 'habit'] }, hard: { str: 2, cards: ['N', 'B', 'R'] }, puzzle: { str: 2, cards: ['habit', 'P'] }, dungeon: { str: 2, cards: ['N', 'B', 'R'] } };
+  const HABITS = ['danger', 'loose', 'takeback'];
+
+  // random numbers live in the run, so a reloaded page continues with the same ones
+  function rnd(run) { const r = E.rng(run.rng)(); run.rng = (run.rng * 1664525 + 1013904223) >>> 0; return r; }
+  const int = (run, n) => Math.floor(rnd(run) * n);
+  function shuffle(run, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = int(run, i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+
+  function newRun(o) {
+    const run = { n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, rng: (o.seed ^ 0x9E3779B9) >>> 0, area: o.area || 1, stop: 0, at: null, path: [], map: null, phase: 'map', army: [], nextId: 1, habits: [], fight: null, puzzle: null, reward: null,
+      seenPuzzles: (o.seenPuzzles || []).slice(), log: { rules: 3, area: o.area || 1, n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, from: o.from || '', start: o.now || 0, stops: [] } };
+    for (const t of run.road === 1 ? ['R', 'P', 'P'] : ['R']) addPiece(run, t);
+    if (run.road === 1) run.habits.push('takeback');
+    run.map = makeMap(run); return run;
+  }
+  const cap = t => t === 'P' ? 8 : t === 'Q' ? 1 : 2;
+  const canAdd = (run, t) => run.army.length < 12 && run.army.filter(p => p.t === t).length < cap(t);
+  function addPiece(run, t) { if (!canAdd(run, t)) return null; const p = { id: run.nextId++, t, s: 1 }; run.army.push(p); return p; }
+  const canGrow = run => run.army.filter(p => p.s < MAX_STRENGTH);
+  const grow = p => { if (p.s >= MAX_STRENGTH) return false; p.s++; return true; };
+
+  // ---- the map: places[row][lane] = { id, row, lane, kind, enc, pay, next: [lanes in the next row] } ----
+  const PATTERNS = [[[0, 1], [1, 2], [2]], [[0], [0, 1], [1, 2]], [[0, 1], [1], [1, 2]], [[0, 1], [1, 2], [2]], [[0], [0, 1, 2], [2]]];   // never crossing
+  function makeMap(run) {
+    const A = AREAS[run.area], places = []; let before = null, pat = -1;
+    for (let r = 0; r < A.rows; r++) {
+      let kinds; do kinds = shuffle(run, ['easy', 'hard', 'puzzle']); while (before && kinds.some((k, i) => k === 'puzzle' && before[i] === k)); before = kinds;
+      let q; do q = int(run, PATTERNS.length); while (q === pat); pat = q;
+      const minor = int(run, 2) ? 'N' : 'B';
+      places.push(kinds.map((kind, lane) => ({ id: r * 3 + lane + 1, row: r + 1, lane, kind, enc: kind === 'puzzle' ? 0 : int(run, A[kind][r].length), minor, next: r < A.rows - 1 ? PATTERNS[q][lane].slice() : [] })));
+    }
+    return places;
+  }
+  const placeAt = (run, id) => run.map[Math.floor((id - 1) / 3)][(id - 1) % 3];
+  const rowsOf = run => AREAS[run.area].rows;
+  const gamesOf = run => AREAS[run.area].dungeon.length;
+  // the places you may walk to now. Past the last row there is only the dungeon, id 0.
+  function options(run) { if (run.phase !== 'map') return []; if (!run.stop) return run.map[0].slice(); if (run.stop >= rowsOf(run)) return [{ id: 0, kind: 'dungeon', row: rowsOf(run) + 1 }]; return placeAt(run, run.at).next.map(l => run.map[run.stop][l]); }
+  function go(run, id) {
+    if (!options(run).some(p => p.id === id)) return false;
+    run.stop++; run.at = id; if (id) run.path.push(id); run.phase = 'road'; return true;
+  }
+  // what waits at a place: { kind, enc, enemy, skill, limit, str, cards }
+  function infoOf(run, p, game) {
+    const A = AREAS[run.area], pay = PAY[p.kind], e = p.kind === 'puzzle' ? null : p.kind === 'dungeon' ? A.dungeon[game || 0] : A[p.kind][p.row - 1][p.enc];
+    return { kind: p.kind, enc: e ? e[0] : 'bench', enemy: e ? e[1] : '', skill: e ? e[1 + run.road] : 0, limit: p.kind === 'dungeon' ? 60 : 40, str: pay.str, cards: pay.cards.map(c => c === 'minor' ? p.minor : c) };
+  }
+  const inDungeon = run => run.stop > rowsOf(run);
+  const gameNo = run => run.stop - rowsOf(run);             // 1 for the first dungeon game
+  const stopInfo = run => inDungeon(run) ? infoOf(run, { kind: 'dungeon' }, gameNo(run) - 1) : infoOf(run, placeAt(run, run.at));
+  const skillOf = run => stopInfo(run).skill;
+
+  // ---- setting up a fight: home squares, no free capture and no mate in one for either side ----
+  const HOME = { R: [0, 7], N: [1, 6], B: [2, 5], Q: [3] };
+  function setup(run, enemy) {
+    for (let tr = 0; tr < 600; tr++) {
+      const b = new Int8Array(64), ids = {}, loose = tr > 40;
+      const side = (c, list) => {
+        const br = c > 0 ? 0 : 56, pr = c > 0 ? 8 : 48; b[br + 4] = 6 * c;
+        const home = {}; for (const k in HOME) home[k] = shuffle(run, HOME[k]); const files = shuffle(run, [0, 1, 2, 3, 4, 5, 6, 7]); let pi = 0;
+        for (const it of list) {
+          let q = -1;
+          if (it.t === 'P') q = pr + files[pi++];
+          else { if (!loose) for (const f of home[it.t]) if (!b[br + f]) { q = br + f; break; } while (q < 0) { const f = br + int(run, 8); if (!b[f]) q = f; } }
+          b[q] = TYPE[it.t] * c; if (it.id) ids[q] = it.id;
+        }
+      };
+      side(1, run.army); side(-1, enemy.split('').map(t => ({ t })));
+      let cr = 0; if (b[7] === 4) cr |= 1; if (b[0] === 4) cr |= 2; if (b[63] === -4) cr |= 4; if (b[56] === -4) cr |= 8;
+      const p = { b, stm: 1, cr, ep: -1, half: 0, full: 1, wk: 4, bk: 60 };
+      if (fairStart(p)) return { fen: E.toFen(p), ids };
+    }
+    throw new Error('no fair start for ' + run.army.map(p => p.t).join('') + ' against ' + enemy);
+  }
+  function fairStart(p) {
+    if (E.inCheck(p, 1) || E.inCheck(p, -1)) return false;
+    for (const s of [1, -1]) {
+      const q = E.clone(p); q.stm = s; const l = E.moves(q); if (!l.length) return false;
+      for (const m of l) {
+        const r = E.after(q, m); if (!E.moves(r).length) return false;
+        const v = Math.abs(q.b[to(m)]);
+        if (v && (WORTH[v] > WORTH[Math.abs(q.b[from(m)])] && q.b[from(m)] * s !== 6 || !E.moves(r, true).some(x => to(x) === to(m)))) return false;
+      }
+    }
+    // ... and no opening trick that wins a knight or more by force, such as a rook check along the back row with their rook behind the king
+    for (const s of [1, -1]) { const q = E.clone(p); q.stm = s; if (E.best(q, 3, { rout: true, q: true, qd: 4 }).v - E.evaluate(q) * s > 230) return false; }
+    return true;
+  }
+
+  function startFight(run, now) {
+    run.notes = null;
+    const info = stopInfo(run), s = setup(run, info.enemy), again = run.log.stops.filter(x => x.stop === run.stop).length;
+    run.phase = 'fight';
+    run.fight = { start: s.fen, fen: s.fen, ids: s.ids, prom: {}, lost: [], caps: [0], mv: 0, line: [], reps: { [E.key(E.fromFen(s.fen))]: 1 }, limit: info.limit, takeback: run.habits.includes('takeback') ? 1 : 0, prev: null, over: null, last: null, t: now || 0 };
+    run.log.stops.push({ stop: run.stop, kind: info.kind, enc: info.enc, try: again + 1, army: run.army.map(p => p.t + p.s).join(' '), habits: run.habits.join(' '), fen: s.fen, moves: [], secs: [], res: '' });
+  }
+  const pos = run => E.fromFen(run.fight.fen);
+  const curLog = run => run.log.stops[run.log.stops.length - 1];
+
+  // One move for either side. Returns what happened, for the page to show.
+  function move(run, u, now) {
+    const F = run.fight, p = E.fromFen(F.fen), m = E.parse(p, u); if (!m || F.over) return null;
+    const mine = p.stm > 0, f = from(m), t = to(m), fl = flag(m), L = curLog(run);
+    if (mine) { F.prev = JSON.stringify({ fen: F.fen, ids: F.ids, prom: F.prom, lost: F.lost, caps: F.caps, mv: F.mv, line: F.line, reps: F.reps, last: F.last }); L.secs.push(Math.max(0, Math.round(((now || 0) - F.t) / 1000))); }
+    const ev = { u, mine, from: f, to: t, piece: LET[Math.abs(p.b[f])], cap: null, castle: null, ep: fl === E.FLAG_EP, promo: promo(m) ? LET[promo(m)] : null, check: false, fair: null, over: null };
+    const cs = ev.ep ? t - 8 * p.stm : t, cv = p.b[cs];
+    if (fl === E.FLAG_CASTLE) ev.castle = t > f ? { from: t + 1, to: t - 1 } : { from: t - 2, to: t + 1 };
+    if (mine) { F.mv++; F.caps[F.mv] = cv ? WORTH[-cv] : 0; }
+    if (cv && fl !== E.FLAG_CASTLE) {
+      ev.cap = { sq: cs, t: LET[Math.abs(cv)], id: F.ids[cs] || 0 };
+      if (!mine) { const l = { id: F.ids[cs], v: WORTH[cv], mv: F.mv, t: LET[cv] }; F.lost.push(l); if (F.caps[F.mv] >= l.v) ev.fair = l.id; }
+    }
+    if (mine) { const l = F.lost[F.lost.length - 1]; if (l && cv && l.mv === F.mv - 1 && F.caps[F.mv] >= l.v && !(F.caps[l.mv] >= l.v)) ev.fair = l.id; }   // you took back full value
+    if (cv) delete F.ids[cs];
+    if (mine) { const id = F.ids[f]; delete F.ids[f]; if (id) { F.ids[t] = id; if (promo(m)) F.prom[id] = LET[promo(m)]; } if (ev.castle) { const r = F.ids[ev.castle.from]; delete F.ids[ev.castle.from]; if (r) F.ids[ev.castle.to] = r; } }
+    E.make(p, m); F.fen = E.toFen(p); F.line.push(u); F.last = [f, t]; F.t = now || 0; L.moves.push(u);
+    const k = E.key(p); F.reps[k] = (F.reps[k] || 0) + 1;
+    ev.check = E.inCheck(p, p.stm);
+    let o = E.result(p);
+    if (!o && F.reps[k] >= 3) o = { r: 'D', how: 'repetition' };
+    if (!o && mine && F.mv >= F.limit) o = { r: 'D', how: 'limit' };
+    if (o) { F.over = o; ev.over = o; settle(run, now); }
+    return ev;
+  }
+  function takeBack(run) {
+    const F = run.fight; if (!canTakeBack(run)) return false;
+    Object.assign(F, JSON.parse(F.prev)); F.prev = null; F.takeback--; curLog(run).moves.push('back'); return true;
+  }
+  const canTakeBack = run => { const F = run.fight; return !!(F && F.takeback > 0 && F.prev && !F.over && pos(run).stm > 0); };
+
+  // After a fight: strength lost, fair trades, promoted pawns.
+  function settle(run, now) {
+    const F = run.fight, L = curLog(run), mate = F.over.r === 'W' && F.over.how === 'mate', notes = [];
+    for (const l of F.lost) {
+      const p = run.army.find(x => x.id === l.id); if (!p) continue;
+      const traded = F.caps[l.mv] >= l.v || F.caps[l.mv + 1] >= l.v, won = mate && l.mv >= F.mv - 3;
+      if (traded || won) { notes.push({ k: traded ? 'fair' : 'won', id: p.id, t: p.t }); continue; }
+      p.s--; notes.push(p.s > 0 ? { k: 'weaker', id: p.id, t: p.t, left: p.s } : { k: 'gone', id: p.id, t: p.t });
+    }
+    for (const id in F.prom) { const p = run.army.find(x => x.id === +id); if (p && !F.lost.some(l => l.id === p.id)) notes.push({ k: grow(p) ? 'promotedBack' : 'promotedFull', id: p.id, t: 'P', left: p.s }); }
+    run.army = run.army.filter(p => p.s > 0);
+    F.notes = notes; Object.assign(L, { res: F.over.r, how: F.over.how, mv: F.mv, lost: F.lost.length, weaker: notes.filter(n => n.k === 'weaker').length, gone: notes.filter(n => n.k === 'gone').length });
+    if (F.over.r === 'L') end(run, 'lost', now);
+  }
+  function end(run, how, now) { run.done = how; run.log.end = now || 0; run.log.ended = how; run.log.at = run.stop; }
+
+  // Leave a finished fight: on to the reward, the next stop, the boss again, or the end.
+  function leaveFight(run, now) {
+    const F = run.fight, boss = inDungeon(run);
+    if (!F || !F.over) return;
+    if (F.over.r === 'L') { run.phase = 'loss'; return; }
+    run.notes = F.notes; run.notesFrom = F.over.r; run.fight = null;
+    if (F.over.r === 'D') { if (boss) run.phase = 'road'; else nextStop(run, now); return; }
+    if (boss && gameNo(run) === gamesOf(run)) { end(run, 'cleared', now); run.phase = 'cleared'; return; }
+    offer(run);
+  }
+  function nextStop(run) { if (inDungeon(run)) { run.stop++; run.phase = 'road'; } else run.phase = 'map'; run.reward = null; run.puzzle = null; }
+
+  // ---- rewards: first one strength on a piece of your choice, then one card ----
+  function offer(run) {
+    const free = shuffle(run, HABITS.filter(h => !run.habits.includes(h))), cards = [], info = stopInfo(run);
+    for (const r of info.cards) { if (r === 'habit') { if (free.length) cards.push('habit:' + free.shift()); } else if (canAdd(run, r)) cards.push(r); }
+    run.reward = { cards, str: info.str, of: info.str }; toReward(run);
+  }
+  function toReward(run) { const R = run.reward; if (R.str > 0 && canGrow(run).length) run.phase = 'grow'; else if (R.cards.length) run.phase = 'reward'; else { run.notes = null; nextStop(run); } }
+  function growPiece(run, id) {
+    const p = run.phase === 'grow' && run.army.find(x => x.id === id); if (!p || !grow(p)) return false;
+    const L = curLog(run); (L.grew = L.grew || []).push(p.t + p.s); run.notes = null; run.reward.str--; toReward(run); return true;
+  }
+  function takeReward(run, card) {
+    if (run.phase !== 'reward' || !run.reward || !run.reward.cards.includes(card)) return false;
+    if (card.startsWith('habit:')) run.habits.push(card.slice(6));
+    else if (!addPiece(run, card)) return false;
+    curLog(run).reward = card; run.notes = null; nextStop(run); return true;
+  }
+
+  // ---- puzzle stop: 3 boards, 2 tries each, 2 to pass ----
+  function startPuzzle(run, now) {
+    run.notes = null;
+    const all = root.WP_PUZZLES.stop2.map(p => p.id), first = run.seenPuzzles.length === 0;
+    let pool = all.filter(i => !run.seenPuzzles.includes(i));
+    if (pool.length < 3) { run.seenPuzzles = run.seenPuzzles.slice(-3).filter(i => !pool.includes(i)); pool = all.filter(i => !run.seenPuzzles.includes(i)); }
+    if (first) pool = pool.slice(0, 4);                   // the easiest ones on the first visit
+    const ids = shuffle(run, pool).slice(0, 3).sort((a, b) => all.indexOf(a) - all.indexOf(b));
+    run.seenPuzzles = run.seenPuzzles.concat(ids);
+    run.phase = 'puzzle'; run.puzzle = { ids, i: 0, tries: 0, ok: [], shown: false, t: now || 0 };
+    run.log.stops.push({ stop: run.stop, kind: 'puzzle', enc: 'bench', boards: [], res: '' });
+  }
+  const puzzleNow = run => root.WP_PUZZLES.stop2.find(p => p.id === run.puzzle.ids[run.puzzle.i]);
+  const sameAnswer = (a, b) => a.slice(0, 4) === b.slice(0, 4) && (a[4] || '') === (b[4] || '');
+  function tryPuzzle(run, u, now) {
+    const Z = run.puzzle, z = puzzleNow(run); if (Z.shown) return null;
+    Z.tries++; Z.moves = (Z.moves || []).concat(u);
+    const right = sameAnswer(u, z.solution);
+    if (right || Z.tries >= 2) { Z.shown = true; Z.ok.push(right); curLog(run).boards.push({ id: z.id, moves: Z.moves, ok: right, secs: Math.max(0, Math.round(((now || 0) - Z.t) / 1000)) }); }
+    return { right, more: !Z.shown };
+  }
+  function nextPuzzle(run, now) {
+    const Z = run.puzzle; if (!Z.shown) return;
+    if (Z.i < 2) { Z.i++; Z.tries = 0; Z.shown = false; Z.moves = []; Z.t = now || 0; return; }
+    const n = Z.ok.filter(Boolean).length; curLog(run).res = n >= 2 ? 'W' : 'L'; Z.solved = n; run.phase = 'puzzleEnd';
+  }
+  function leavePuzzle(run, id) {                         // passed: reward. Failed: the chosen piece loses 1 strength, unless it is the last one.
+    if (run.puzzle.solved >= 2) { offer(run); return { passed: true }; }
+    if (run.army.length < 2) { nextStop(run); return { passed: false, spared: true }; }
+    const p = run.army.find(x => x.id === id); if (!p) return null;
+    p.s--; const gone = p.s <= 0; if (gone) run.army = run.army.filter(x => x !== p);
+    curLog(run).cost = p.t; nextStop(run); return { passed: false, t: p.t, left: p.s, gone };
+  }
+
+  root.WP_GAME = { AREAS, PAY, HABITS, MAX_STRENGTH, newRun, setup, fairStart, startFight, startPuzzle, move, takeBack, canTakeBack, leaveFight, offer, growPiece, takeReward, addPiece, canAdd, canGrow, grow, puzzleNow, tryPuzzle, nextPuzzle, leavePuzzle, makeMap, placeAt, rowsOf, gamesOf, options, go, infoOf, inDungeon, gameNo, stopInfo, skillOf, pos, end, rnd, sameAnswer };
+})(typeof self !== 'undefined' ? self : globalThis);

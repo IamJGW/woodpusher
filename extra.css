@@ -1,0 +1,289 @@
+/* Layout the build added on top of the design's theme.css */
+html,body,#app{height:100%}
+.screen{height:100dvh}
+.fight{--board-max:min(100%,calc(100dvh - 258px - var(--safe-t) - var(--safe-b)))}
+.loss{--board-max:min(358px,calc(100dvh - 392px - var(--safe-t) - var(--safe-b)))}
+.quiz{--board-max:min(100%,calc(100dvh - 274px - var(--safe-t) - var(--safe-b)))}
+.prologue{--board-max:min(100%,calc(100dvh - 296px - var(--safe-t) - var(--safe-b)))}
+.prologue .say,.quiz .say{font-size:16px}
+.prologue .foot,.quiz .foot{padding-bottom:4px}.prologue .links{margin-top:-6px}
+.board{touch-action:none}
+.card.talk{margin:12px 12px 0;min-height:104px;flex:none}
+.card .say{font-size:17px;font-weight:700;line-height:1.28}
+.card .lead{font-size:13px;font-weight:800;color:var(--red-deep);margin-bottom:2px}
+.card .say.warn{color:var(--red-deep)}
+.prologue .bar .label,.quiz .bar .label{font-size:15px}
+.links{display:flex;justify-content:space-between}
+.foot.flat{padding:14px 0 0}
+.btn.off,.btn.wood.off{opacity:1;background:var(--bench-up);color:var(--text-dim);box-shadow:none}.btn.off .em{opacity:.5}
+.btn.fx-beckon.off{animation:none}
+.em{width:26px;height:26px;flex:none}
+.mini-board{--mb:min(230px,calc(100dvh - 476px - var(--safe-t) - var(--safe-b)));width:var(--mb);height:var(--mb);flex:none;margin:0 auto;border-radius:6px;overflow:hidden}
+.mini-board .co{display:none}
+.noted .mini-board{--mb:min(200px,calc(100dvh - 566px - var(--safe-t) - var(--safe-b)))}
+.card.idea{display:flex;flex-direction:column;gap:10px;margin:6px 12px 0;flex:none}
+.card.idea .sub{font-size:15px;line-height:1.32;margin-top:4px}
+.stopview .head{padding-top:8px;padding-bottom:8px}.stopview .head .sub{margin-top:4px}
+.reward .head{padding-top:4px;padding-bottom:6px}
+.notes{margin:4px 12px 6px;padding:10px 14px;flex:none}.notes p{font-size:15px;font-weight:600;line-height:1.3}.notes p+p{margin-top:4px}
+.army{flex-wrap:wrap}
+.unit .wp-svg{width:34px;height:34px}
+.pickunit{border-radius:var(--r-s);padding:2px;min-width:44px;min-height:50px;display:flex;justify-content:center}
+.pickunit.aim{background:var(--bench-up);box-shadow:0 0 0 2px var(--straw)}
+.army.big{justify-content:center;gap:10px}.army.big .unit{width:72px}.army.big .unit .wp-svg:first-child{width:68px;height:68px}.army.big .unit .wp-pips{height:14px}
+.pick.slim{min-height:84px;grid-template-columns:60px 1fr;box-shadow:inset 0 0 0 2px var(--wood-edge)}.pick.slim .art{width:60px;height:60px}
+.promos{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;padding:14px 0 6px}
+.promo{display:flex;flex-direction:column;align-items:center;gap:4px;font-weight:800;min-height:96px}.promo .art{width:72px;height:72px;max-width:100%;background:var(--lime);border-radius:var(--r-s);padding:5px}
+.two{display:flex;gap:10px}.two:empty{display:none}.two .btn{flex:1 1 0;font-size:16px;padding:8px 10px}
+.loss .head{padding:8px 16px 8px}.loss .foot{padding-top:8px;padding-bottom:6px;gap:8px}
+.loss .links{margin:-4px 0}
+.loss.rise{animation:wp-up 420ms var(--ease-out)}
+.logbox{display:block;width:100%;height:150px;margin-top:10px;font:12px/1.4 ui-monospace,Menlo,monospace;border:2px solid var(--wood-edge);border-radius:var(--r-s);padding:8px;background:var(--straw);color:var(--ink);user-select:text;-webkit-user-select:text}
+.msg.quiet{visibility:hidden}
+.fight .acts:empty,.fight .acts{min-height:70px}
+.banner{top:30%}.banner.low{top:46%}.banner.high{top:10%}
+@media (min-width:431px){body{background:var(--bench-deep)}}
+@media (max-height:760px){.picks{gap:9px}.pick{min-height:88px;padding:8px 12px 8px 8px}.pick .art{width:66px;height:66px}.pick{grid-template-columns:66px 1fr}.pick .sub{font-size:14px;line-height:1.28;margin-top:2px}}
+@media (max-height:640px){.fight{--board-max:min(100%,calc(100dvh - 264px))}.loss{--board-max:min(330px,calc(100dvh - 326px))}.loss .lead,.loss .head .sub{display:none}.loss .head h2{font-size:21px}.loss .btn{min-height:46px}.loss .card .say{font-size:15px;line-height:1.25}.loss .card{padding:9px 14px}.pick{min-height:88px}.pick .art{width:62px;height:62px}.pick{grid-template-columns:62px 1fr}.reward .picks{gap:8px}.card.talk{min-height:88px;margin-top:8px}}
+@media (prefers-reduced-motion:reduce){.loss.rise{animation:wp-fade 250ms linear}}
+.reward .picks{overflow-y:auto;padding-bottom:8px;justify-content:safe center}
+@media (max-height:600px){.pick{min-height:74px;grid-template-columns:52px 1fr;padding:7px 12px 7px 8px}.pick .art{width:52px;height:52px}.pick .sub{font-size:13.5px;line-height:1.25;margin-top:1px}.reward .head .sub{display:none}.reward .notes p{font-size:13.5px}.reward .foot,.stopview .foot{padding:6px 16px 8px}.reward .btn,.stopview .btn{min-height:48px}}
+
+/* from the creative review */
+.reward .pick{flex:none}
+.loss .btn.fx-beckon{animation-delay:400ms}
+.fight .count:not(.low){visibility:hidden}
+.reward.pay .head h2{font-size:19px;line-height:1.25}.reward.pay .army.big{flex:1 1 auto;align-content:center}
+.label.yours{padding:0 16px;flex:none}
+.army.big .unit .wp-svg.wp-pips{height:14px}
+/* Share button, drawn by claude.ai when the game runs there; nothing elsewhere */
+.share{position:absolute;right:12px;top:calc(10px + var(--safe-t));z-index:3;--claude-color:var(--ink);--claude-background:var(--wood);--claude-radius:10px}
+
+/* Woodpusher round 2: brass bands. Load after feel.css and extra.css. Transform and opacity only.
+*/
+
+/* the band just lost rides along hidden, and only shows while it is being thrown off */
+.wp-band-lost{opacity:0;transform-box:fill-box;transform-origin:50% 50%}
+.wp-band{transform-box:fill-box;transform-origin:50% 50%}
+
+/* A  +1 strength lands (step 1 screen, army row, promoted pawn after the fight).
+   Draw the piece at its NEW strength, then put .fx-band on the element that wraps the svg. 440 ms in all. */
+.fx-band .wp-svg:first-child{animation:wp-clink 190ms var(--ease-knock) 250ms backwards}
+.fx-band .wp-band:last-of-type{animation:wp-band-on 300ms cubic-bezier(.5,0,.6,1.25) backwards}
+@keyframes wp-band-on{0%{transform:translateY(-38px) scale(1.3);opacity:0}35%{opacity:1}80%{transform:translateY(1.5px) scale(1.04,.9)}100%{transform:none;opacity:1}}
+@keyframes wp-clink{0%{transform:none}40%{transform:translateY(3%) scale(1.07,.93)}100%{transform:none}}
+/* a new piece joins the army row (was fx-mend in app.js line 295) */
+.fx-join{animation:wp-join 420ms var(--ease-out)}
+@keyframes wp-join{0%{transform:scale(.9)}50%{transform:scale(1.1)}100%{transform:none}}
+
+/* B  a band is lost in the tray or army row. Draw the piece at its new, lower strength with {lost:true}, wrap gets .fx-snap */
+.fx-snap{animation:wp-jolt 220ms linear}
+.fx-snap .wp-bit-l{animation:wp-bit-l 380ms var(--ease-out) 60ms both}
+.fx-snap .wp-bit-r{animation:wp-bit-r 380ms var(--ease-out) 60ms both}
+@keyframes wp-bit-l{0%{transform:none;opacity:1}20%{opacity:1}100%{transform:translate(-26px,-12px) rotate(-70deg);opacity:0}}
+@keyframes wp-bit-r{0%{transform:none;opacity:1}20%{opacity:1}100%{transform:translate(26px,-9px) rotate(80deg);opacity:0}}
+
+/* C  on the board: your banded piece is captured. Child of .pc is WP_ART.snap(); .pc gets .fx-snapoff.
+   Jolt (110), the band bursts in two (from 110), the whole piece goes to the tray (from 560). Same clock as fx-split. */
+.wp-snap{display:block}
+.wp-spark{position:absolute;left:-8%;width:116%;top:76%;height:16%;background:#FFF9E3;clip-path:polygon(0 50%,30% 30%,42% 0,50% 34%,60% 6%,70% 36%,100% 50%,70% 64%,58% 100%,50% 66%,40% 94%,30% 70%);opacity:0;pointer-events:none}
+.wp-snap-2 .wp-spark{top:58%}
+.pc.fx-snapoff{z-index:1}
+.pc.fx-snapoff>.wp-snap{animation:wp-jolt 110ms linear,wp-totray 380ms var(--ease-fall) 560ms forwards}
+.pc.fx-snapoff .wp-bit-l{animation:wp-bit-l 360ms var(--ease-out) 110ms both}
+.pc.fx-snapoff .wp-bit-r{animation:wp-bit-r 360ms var(--ease-out) 110ms both}
+.pc.fx-snapoff .wp-spark{animation:wp-spark 240ms ease-out 90ms}
+@keyframes wp-spark{0%{opacity:0;transform:scaleX(.3)}25%{opacity:1;transform:scaleX(1)}100%{opacity:0;transform:scaleX(1.25)}}
+
+/* step 1 screen: <main class="screen reward strengthen"> head, .army.big of .pickunit buttons, p.which, .foot */
+.strengthen .head{padding-top:10px;padding-bottom:4px}
+.strengthen .head .sub{margin-top:6px;font-size:16px;color:var(--text)}
+.strengthen .army.big{flex:1 1 auto;min-height:0;align-content:safe center;justify-content:center;gap:8px 6px;padding:4px 10px;overflow-y:auto}
+.strengthen .pickunit{min-width:88px;min-height:112px;padding:8px 6px 6px;align-items:center;background:var(--bench-up);box-shadow:inset 0 0 0 2px var(--bench-line)}
+.strengthen .pickunit.aim{background:var(--stain);box-shadow:0 0 0 3px var(--straw)}
+.strengthen .pickunit.full{background:none;box-shadow:none;opacity:.7}
+.strengthen .army.big .unit{width:76px;gap:5px}
+.strengthen .army.big .unit .wp-svg:first-child{width:72px;height:72px}
+.strengthen .army.big .unit .wp-svg.wp-pips{height:16px;width:48px}
+.strengthen .which{min-height:44px;padding:2px 20px;text-align:center;font-weight:700;color:var(--straw)}
+@media (max-width:359px){.strengthen .pickunit{min-width:80px;min-height:100px}.strengthen .army.big .unit{width:68px}.strengthen .army.big .unit .wp-svg:first-child{width:62px;height:62px}}
+@media (max-height:600px){.strengthen .pickunit{min-height:92px;padding-top:4px}.strengthen .army.big .unit .wp-svg:first-child{width:58px;height:58px}.strengthen .head .sub{font-size:15px}}
+
+@media (prefers-reduced-motion:reduce){
+  .fx-band .wp-svg:first-child,.fx-join,.fx-snap,.pc.fx-snapoff .wp-spark{animation:none}
+  .fx-band .wp-band:last-of-type{animation:wp-fade 200ms linear}
+  .fx-snap .wp-band-lost,.pc.fx-snapoff .wp-band-lost{animation:wp-bit-out 200ms linear both}
+  .pc.fx-snapoff>.wp-snap{animation:wp-out 200ms linear 350ms forwards}
+}
+@keyframes wp-bit-out{from{opacity:1}to{opacity:0}}
+.unit.out.gone .wp-svg:first-child{opacity:.45}
+.fx-gone{animation:wp-out 500ms ease-in forwards}
+@media (max-height:600px){.strengthen .head:not(:has(+ .notes)) .sub{display:block}.strengthen .notes{padding:6px 14px}}
+
+/* Woodpusher round 3: the map, the place card, the world page, the keep's door. Load after r2.css.
+   Colors and fonts come from theme.css. Animations are transform and opacity only. */
+
+/* ---------- map screen: <main class="screen mapview"> .bar, p.maphint, .map, .placecard ---------- */
+.mapview .bar .h3{color:var(--straw)}
+.maphint{flex:none;display:flex;align-items:center;height:40px;padding:0 16px 4px;font-size:14.5px;font-weight:700;line-height:1.25;color:var(--text)}
+.map{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;container-type:size;background:#1B4A44;box-shadow:inset 0 2px 0 var(--bench-deep),inset 0 -2px 0 var(--bench-deep)}
+.wp-map{position:absolute;inset:0;--t:46px;--t:clamp(44px,13.6cqh,62px)}
+.wp-map .land,.wp-map .paths{position:absolute;inset:0;width:100%;height:100%;display:block;pointer-events:none}
+.wp-map .prop{position:absolute;display:block;overflow:visible;opacity:.82;pointer-events:none}
+
+/* paths: faint where you can no longer go, dotted ahead, bright dashes to your choices, solid where you walked */
+.paths path{fill:none;stroke-linecap:round}
+.p-shut{stroke:var(--bench-line);stroke-width:2;stroke-dasharray:1 7;opacity:.55}
+.p-ahead{stroke:var(--text-dim);stroke-width:2.6;stroke-dasharray:1 7;opacity:.8}
+.p-open-o{stroke:var(--bench-deep);stroke-width:8}
+.p-open{stroke:var(--straw);stroke-width:3.6;stroke-dasharray:8 7}
+.p-walked-o{stroke:var(--walnut-deep);stroke-width:9.5}
+.p-walked{stroke:var(--wood);stroke-width:5.5}
+
+/* places. The button is the tap target (never under 44 px); the token inside may be drawn smaller or larger. */
+.place{position:absolute;width:var(--t);height:var(--t);margin:calc(var(--t)/-2) 0 0 calc(var(--t)/-2);border-radius:50%;z-index:2}
+.place .tok{display:block;width:100%;height:100%;overflow:visible;transition:transform 140ms ease-out}
+.place.easy .tok{transform:scale(.9)}
+.place.puzzle .tok{transform:scale(.92)}
+.place.hard .tok{transform:scale(1.12)}
+.place.keep{width:calc(var(--t)*1.5);height:calc(var(--t)*1.22);margin:calc(var(--t)*-.61) 0 0 calc(var(--t)*-.75);border-radius:var(--r-s);z-index:3}
+.t-ok{display:none}
+/* ahead: all there, but in shade */
+.place.ahead .tok{filter:brightness(.7) saturate(.75)}
+/* shut: you can no longer get there */
+.place.shut .tok{opacity:.3;filter:grayscale(1)}
+/* done and now: the token turns to plain wood. Done gets a tick, now gets your king. */
+.place.done .t-bg,.place.now .t-bg,.step.done .t-bg{fill:var(--wood-edge)}
+.place.done .t-sh,.place.now .t-sh,.step.done .t-sh{fill:#9A7741}
+.place.done .t-gl,.place.now .t-gl,.step.done .t-gl{opacity:0}
+.place.done .t-ok,.step.done .t-ok{display:block}
+.place.done .tok{transform:scale(.7)}
+.place.done.hard .tok{transform:scale(.8)}
+.place.now .tok{transform:scale(.8)}
+.place.keep.done .tok{transform:none}
+/* open: a ring breathes round it */
+.place.open::before{content:"";position:absolute;inset:-5px;border-radius:50%;border:3px solid var(--straw);animation:wp-call 1500ms ease-in-out infinite;pointer-events:none}
+.place.open.puzzle::before{border-radius:30%}
+.place.open.keep::before{border-radius:var(--r-m);inset:-6px -4px -3px}
+@keyframes wp-call{0%,100%{transform:scale(.94);opacity:.95}50%{transform:scale(1.07);opacity:.35}}
+/* aim: the one you picked */
+.place.aim{z-index:4}
+.place.aim .tok{transform:scale(1.2)}
+.place.aim.hard .tok{transform:scale(1.3)}
+.place.aim.keep .tok{transform:scale(1.08)}
+.place.aim::before{animation:none;transform:none;opacity:1;inset:-8px;border-width:4px;box-shadow:0 0 0 3px var(--ink),inset 0 0 0 2px var(--ink)}
+.place.aim.keep::before{inset:-9px -7px -6px}
+.place.aim::after{content:"";position:absolute;left:50%;top:-17px;width:14px;height:14px;margin-left:-7px;background:var(--red);box-shadow:0 0 0 2.5px var(--straw);transform:rotate(45deg);animation:wp-drop 260ms var(--ease-knock,ease-out)}
+@keyframes wp-drop{from{transform:translateY(-14px) rotate(45deg);opacity:0}to{transform:rotate(45deg);opacity:1}}
+/* your king marks where you stand */
+.you{position:absolute;left:50%;bottom:34%;width:calc(var(--t)*.82);height:calc(var(--t)*.82);margin-left:calc(var(--t)*-.41);pointer-events:none;animation:wp-stand 2200ms ease-in-out infinite}
+.you .wp-svg{filter:drop-shadow(0 2px 0 rgba(15,46,42,.55))}
+.you.plain{background:var(--wood);border-radius:50% 50% 30% 30%;box-shadow:0 0 0 3px var(--outline)}
+@keyframes wp-stand{0%,100%{transform:none}50%{transform:translateY(-5%)}}
+.start{position:absolute;width:12px;height:12px;margin:-6px 0 0 -6px;border-radius:50%;background:var(--wood);box-shadow:0 0 0 3px var(--walnut-deep);z-index:1}
+.start .you{bottom:0}
+/* games in the keep: one peg each, brass when won */
+.games{position:absolute;left:0;right:0;bottom:-7px;display:flex;justify-content:center;gap:5px;pointer-events:none}
+.games i{width:10px;height:10px;border-radius:50%;background:var(--bench-deep);box-shadow:0 0 0 2px var(--text-dim)}
+.games i.won{background:#EDA91F;box-shadow:0 0 0 2px #2E1A08}
+
+/* ---------- progress strip in the header bar (replaces .road): five steps and the keep ---------- */
+.wp-strip{display:flex;align-items:center;height:30px;flex:none}
+.wp-strip .step{position:relative;display:flex;align-items:center;justify-content:center;width:22px;height:22px;margin-right:13px;flex:none}
+.wp-strip .step::after{content:"";position:absolute;left:100%;top:50%;width:13px;border-top:3px dotted var(--bench-line)}
+.wp-strip .step.done::after{border-top:3px solid var(--wood-shade)}
+.wp-strip .step:last-child{margin-right:0}.wp-strip .step:last-child::after{display:none}
+.wp-strip .tok{display:block;width:100%;height:100%;overflow:visible}
+.wp-strip .step>i{width:9px;height:9px;border-radius:50%;background:var(--bench-up);box-shadow:0 0 0 2px var(--bench-line)}
+.wp-strip .step.now{transform:scale(1.28)}
+.wp-strip .step.keep{width:34px;height:28px}
+.wp-strip .step.keep.todo .tok{filter:brightness(.7) saturate(.6)}
+.wp-strip .games{bottom:-3px;gap:3px}.wp-strip .games i{width:6px;height:6px;box-shadow:0 0 0 1.5px var(--text-dim)}
+.wp-strip .games i.won{box-shadow:0 0 0 1.5px #2E1A08}
+
+/* ---------- place card under the map. Fixed height, so the map never jumps.
+   <section class="placecard easy|hard|puzzle|keep|none"><div class="what"><p class="kindrow"><span class="kind">..</span><b class="name">..</b></p><p class="waits">..</p><p class="pays">..</p></div><button class="btn" data-a="walk">..</button></section> */
+.placecard{flex:none;display:flex;align-items:stretch;gap:10px;height:128px;padding:9px 12px calc(9px + var(--safe-b));background:var(--wood);color:var(--ink);box-shadow:0 -3px 0 var(--wood-edge);box-sizing:content-box;height:110px;overflow:hidden}
+.placecard .what{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;justify-content:center;gap:3px}
+.placecard .kindrow{display:flex;align-items:center;gap:7px;min-width:0}
+.placecard .kindrow .tok{width:22px;height:22px;flex:none;overflow:visible}
+.placecard.keep .kindrow .tok{width:26px}
+.placecard .kind{flex:none;padding:2px 8px 3px;border-radius:7px;font-size:11.5px;font-weight:800;line-height:1.2;letter-spacing:.02em;text-transform:uppercase;background:var(--wood-shade);color:var(--ink);box-shadow:inset 0 0 0 2px var(--outline)}
+.placecard.hard .kind{background:var(--red);color:#FFF8E6;box-shadow:inset 0 0 0 2px var(--walnut-deep)}
+.placecard.puzzle .kind{background:var(--stain);box-shadow:inset 0 0 0 2px var(--bench-deep)}
+.placecard.keep .kind{background:var(--walnut);color:var(--straw);box-shadow:inset 0 0 0 2px var(--walnut-deep)}
+.placecard .name{font-size:17px;font-weight:800;line-height:1.15;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.placecard .waits{font-size:13.5px;line-height:1.24;color:var(--ink)}
+.placecard .pays{font-size:13.5px;line-height:1.24;font-weight:800;color:var(--red-deep)}
+.placecard .pays.plain{color:var(--ink-soft);font-weight:700}
+.placecard .btn{flex:none;width:96px;min-height:0;padding:6px 8px;font-size:17px;align-self:stretch;margin-bottom:4px}
+.placecard.none .name{white-space:normal}
+.placecard.none .waits{font-size:15px;line-height:1.3}
+.placecard.fx-card .what{animation:wp-fade 160ms ease-out}
+@media (max-width:359px){.placecard{padding-left:10px;padding-right:10px;gap:8px}.placecard .btn{width:74px;font-size:16px;padding:6px 4px}.placecard .waits,.placecard .pays{font-size:12px;line-height:1.19}.placecard .name{font-size:15.5px}.placecard .what{gap:2px}.placecard{height:116px;padding-top:7px;padding-bottom:calc(7px + var(--safe-b))}.placecard .kind{display:none}}
+
+/* ---------- world page: <main class="screen world"> .bar, p.maphint, .areas > .areacard ---------- */
+.world .areas{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:12px;padding:4px 12px calc(14px + var(--safe-b))}
+.areacard{flex:none;border-radius:var(--r-m);overflow:hidden;background:var(--wood);color:var(--ink);box-shadow:0 3px 0 var(--wood-edge)}
+.areacard .pic{display:block;height:112px;box-shadow:0 2px 0 var(--outline)}
+.wp-thumb,.wp-keep{display:block;width:100%;height:100%}
+.areacard .body{padding:9px 14px 12px}
+.areacard .toprow{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.areacard .label{color:var(--ink-soft)}
+.areacard .tag{padding:2px 8px 3px;border-radius:7px;font-size:11.5px;font-weight:800;text-transform:uppercase;letter-spacing:.02em;background:var(--stain);color:var(--ink);box-shadow:inset 0 0 0 2px var(--bench-deep)}
+.areacard h3{font-size:20px;margin-top:1px}
+.areacard .sub{color:var(--ink-soft);font-size:14.5px;line-height:1.28;margin-top:3px}
+.areacard .btn{margin-top:10px;min-height:48px;font-size:17px}
+.areacard .keepname{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13.5px;font-weight:800;color:var(--walnut)}
+.areacard .keepname .tok{width:22px;height:19px;flex:none;overflow:visible}
+/* area 2: a pencil sketch pinned to the bench */
+.areacard.sketch{background:var(--lime);box-shadow:0 0 0 2px var(--wood-edge) inset,0 3px 0 var(--wood-edge)}
+.areacard.sketch .pic{box-shadow:none;border-bottom:2px dashed var(--graphite)}
+.areacard.sketch .tag{background:none;color:var(--graphite);box-shadow:inset 0 0 0 2px var(--graphite)}
+.areacard.sketch .soon{margin-top:6px;font-size:14px;font-weight:800;color:var(--red-deep)}
+/* later areas: uncut blocks */
+.areacard.shut{background:var(--bench-up);color:var(--text-dim);box-shadow:inset 0 0 0 2px var(--bench-line)}
+.areacard.shut .pic{height:60px;box-shadow:none;opacity:.8}
+.areacard.shut .label{color:var(--text-dim)}
+.areacard.shut .sub{color:var(--text-dim);margin-top:0}
+.areacard.fx-open{animation:wp-open 520ms var(--ease-knock,ease-out)}
+@keyframes wp-open{0%{transform:scale(.94);opacity:.4}60%{transform:scale(1.02);opacity:1}100%{transform:none}}
+
+/* ---------- the keep's door, before each game: <main class="screen gateview">
+   .bar, .gatepic (WP_MAP.dungeon()), .who (.face + name, title, game label), .card.says, [.card.idea], p.label.yours, .army, .foot ---------- */
+.gateview .gatepic{flex:0 1 96px;min-height:48px;overflow:hidden;box-shadow:0 2px 0 var(--bench-deep)}
+.gateview .who{display:flex;align-items:flex-end;gap:12px;padding:0 16px;margin-top:-34px;flex:none;position:relative}
+.gateview .face{width:112px;height:112px;flex:none}
+.wp-foe{display:block;width:100%;height:100%;overflow:visible}
+.gateview .who .label{display:block;color:var(--straw)}
+.gateview .who h2{font-size:24px}
+.gateview .who .sub{font-size:14.5px;margin-top:1px}
+.gateview .who .names{padding-bottom:6px;min-width:0}
+.card.says{position:relative;margin:12px 12px 0;padding:11px 14px 12px;flex:none;font-size:16px;font-weight:700;line-height:1.3}
+.card.says::before{content:"";position:absolute;left:54px;top:-9px;width:18px;height:18px;background:var(--wood);transform:rotate(45deg);border-radius:3px}
+.card.says.fx-say{animation:wp-say 260ms var(--ease-out,ease-out) 120ms backwards}
+@keyframes wp-say{from{transform:translateY(8px);opacity:0}to{transform:none;opacity:1}}
+.gateview .face.fx-nod{animation:wp-nod 520ms ease-in-out 200ms}
+@keyframes wp-nod{0%,100%{transform:none}40%{transform:translateY(4px) rotate(-3deg)}}
+.gateview .card.idea{margin-top:8px}
+.gateview .foot{padding-top:6px}
+@media (max-height:700px){.gateview .card.idea .mini-board{display:none}.gateview .card.idea{padding:9px 14px}.gateview .card.idea .sub{font-size:13.5px;line-height:1.26}}
+@media (max-height:600px){.gateview .gatepic{flex-basis:56px}.gateview .face{width:92px;height:92px}.gateview .who{margin-top:-26px}.gateview .who h2{font-size:21px}.card.says{font-size:15px;margin-top:10px;padding:9px 12px 10px}.gateview .card.idea{display:none}}
+
+@media (prefers-reduced-motion:reduce){
+  .place.open::before,.you,.place.aim::after,.gateview .face.fx-nod{animation:none}
+  .place .tok{transition:none}
+  .card.says.fx-say,.areacard.fx-open{animation:wp-fade 200ms linear backwards}
+}
+.placecard.puzzle .kind{display:none}
+.place.aim.keep::after{display:none}
+.place.aim.hard::before{inset:-11px}
+
+/* bigger armies and small phones */
+.strengthen .many .pickunit{min-width:64px;min-height:86px;padding:5px 4px 4px}.strengthen .army.big.many .unit{width:58px;gap:4px}.strengthen .army.big.many .unit .wp-svg:first-child{width:54px;height:54px}.strengthen .army.big.many .unit .wp-svg.wp-pips{height:13px;width:39px}
+.title.won .heroart{min-height:70px}
+@media (max-width:359px){.stopview .mini-board{--mb:min(230px,calc(100dvh - 502px - var(--safe-t) - var(--safe-b)))}.strengthen .many .pickunit{min-width:58px;min-height:80px}}
+.sheet .news p{font-size:17px;font-weight:600;line-height:1.35}.sheet .news p+p{margin-top:6px}
+.unit .wp-svg.wp-pips{height:10px;width:30px}.army.big .unit .wp-svg.wp-pips{height:14px;width:42px}
+.fight .army{flex-wrap:nowrap}.fight .army .unit{width:var(--u,38px)}.fight .army .unit .wp-svg{width:calc(var(--u,38px) - 2px);height:min(34px,var(--u,38px))}.fight .army .unit .wp-svg.wp-pips{width:min(30px,calc(var(--u,38px) - 1px));height:10px}
+@media (max-height:800px){.gateview .mini-board{display:none}}

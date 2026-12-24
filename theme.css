@@ -1,0 +1,186 @@
+/* Woodpusher theme. One fixed palette for light and dark mode.
+   Dominant: bench green (milk paint on an old tool chest). Support: limewood. Accent: red lead (the carver's pencil and knife handle). */
+:root{
+  color-scheme:only light;
+  --bench:#17403B; --bench-deep:#0F2E2A; --bench-up:#215A52; --bench-line:#2F7167;
+  --stain:#6FA498;            /* dark squares: green stained wood */
+  --lime:#E6D3A6;             /* light squares: limewood */
+  --wood:#F5E6BF; --wood-shade:#D6B682; --wood-edge:#B8935A; --straw:#FFF1C9;
+  --walnut:#5E3D2C; --walnut-deep:#170C07; --outline:#452B1C;
+  --ink:#14211F; --ink-soft:#4A5A55;
+  --red:#E2472A; --red-deep:#A82E18;
+  --graphite:#1D1730;
+  --text:#F6EACB; --text-dim:#A9C4B9;
+  --r-s:10px; --r-m:14px; --r-l:22px;
+  --tap:48px;
+  --font:ui-rounded,"SF Pro Rounded","Hiragino Maru Gothic ProN","Nunito","Varela Round",system-ui,-apple-system,"Segoe UI",Roboto,"Helvetica Neue",Arial,sans-serif;
+  --safe-t:env(safe-area-inset-top,0px); --safe-b:env(safe-area-inset-bottom,0px);
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bench);color:var(--text);font:400 16px/1.35 var(--font);-webkit-font-smoothing:antialiased;-webkit-tap-highlight-color:transparent;touch-action:manipulation;overscroll-behavior:none;user-select:none;-webkit-user-select:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;margin:0;cursor:pointer;touch-action:manipulation}
+h1,h2,h3,p{margin:0}
+.wp-svg{display:block;width:100%;height:100%;overflow:visible}
+
+/* ---------- type ---------- */
+.wordmark{font-weight:900;font-size:46px;line-height:1;letter-spacing:-.02em;color:var(--straw);text-shadow:0 2px 0 var(--wood-edge),0 5px 0 var(--bench-deep)}
+h2,.h2{font-weight:800;font-size:26px;line-height:1.12;letter-spacing:-.01em;color:var(--straw)}
+h3,.h3{font-weight:800;font-size:18px;line-height:1.2}
+.sub{color:var(--text-dim);font-size:15px}
+.label{font-size:13px;font-weight:700;color:var(--text-dim);white-space:nowrap}
+.count{font-size:13px;font-weight:700;color:var(--text-dim);font-variant-numeric:tabular-nums;white-space:nowrap}
+.count.low{color:var(--straw)}
+
+/* ---------- screens ---------- */
+.screen{position:relative;display:flex;flex-direction:column;width:100%;max-width:430px;height:100dvh;margin:0 auto;padding-top:var(--safe-t);padding-bottom:var(--safe-b);background:var(--bench);overflow:hidden}
+.pad{padding-left:16px;padding-right:16px}
+.grow{flex:1 1 auto;min-height:0}
+.foot{display:flex;flex-direction:column;gap:10px;padding:10px 16px 14px}
+
+/* ---------- buttons ---------- */
+.btn{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;padding:8px 18px;border-radius:var(--r-m);font-weight:800;font-size:18px;line-height:1.1;text-align:center;
+  background:var(--red);color:#FFF8E6;box-shadow:0 4px 0 var(--red-deep);transition:transform 80ms ease-out}
+.btn:active,.btn.down{transform:translateY(3px);box-shadow:0 1px 0 var(--red-deep)}
+.btn.wood{background:var(--wood);color:var(--ink);box-shadow:0 4px 0 var(--wood-edge)}
+.btn.wood:active{box-shadow:0 1px 0 var(--wood-edge)}
+.btn.quiet{background:transparent;color:var(--text);box-shadow:inset 0 0 0 2px var(--bench-line);min-height:var(--tap)}
+.btn.quiet:active{transform:none;background:var(--bench-up)}
+.btn.small{min-height:var(--tap);font-size:16px;width:auto;padding:6px 14px}
+.btn[disabled],.btn.off{opacity:.45;pointer-events:none}
+.link{min-height:44px;padding:0 10px;font-weight:700;font-size:15px;color:var(--text-dim);text-decoration:underline;text-underline-offset:3px}
+.iconbtn{display:flex;align-items:center;justify-content:center;min-width:44px;height:44px;padding:0 10px;border-radius:var(--r-s);font-weight:700;font-size:14px;color:var(--text-dim)}
+.iconbtn:active{background:var(--bench-up)}
+/* habit toggle in the fight footer: emblem plus short name */
+.habit{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;flex:1 1 0;min-width:0;height:54px;border-radius:var(--r-s);background:var(--bench-up);color:var(--text);font-size:11.5px;font-weight:700;line-height:1.1;box-shadow:inset 0 0 0 2px transparent}
+.habit .wp-svg{width:28px;height:28px}
+.habit.on{background:var(--wood);color:var(--ink);box-shadow:0 3px 0 var(--wood-edge)}
+.habit.spent{opacity:.45}
+.habit .n{font-variant-numeric:tabular-nums}
+
+/* ---------- cards, sheets ---------- */
+.card{background:var(--wood);color:var(--ink);border-radius:var(--r-m);padding:14px 16px;box-shadow:0 3px 0 var(--wood-edge)}
+.card .sub{color:var(--ink-soft)}
+.card.dark{background:var(--bench-up);color:var(--text);box-shadow:none}
+.scrim{position:absolute;inset:0;background:var(--bench-deep);opacity:.72;z-index:20}
+.sheet{position:absolute;left:0;right:0;bottom:0;z-index:21;background:var(--wood);color:var(--ink);border-radius:var(--r-l) var(--r-l) 0 0;padding:10px 16px calc(14px + var(--safe-b));box-shadow:0 -4px 0 var(--wood-edge);max-height:88%;overflow:auto}
+.sheet::before{content:"";display:block;width:44px;height:5px;border-radius:3px;background:var(--wood-edge);margin:0 auto 10px}
+.sheet h2,.card h2,.sheet .h2{color:var(--ink)}
+.sheet .sub{color:var(--ink-soft)}
+.sheet .btn.quiet{color:var(--ink);box-shadow:inset 0 0 0 2px var(--wood-edge)}
+.rules{margin:8px 0 0;padding:0;list-style:none}
+.rules li{padding:9px 0 9px 18px;border-top:2px solid var(--wood-shade);position:relative;font-size:15px}
+.rules li::before{content:"";position:absolute;left:2px;top:15px;width:8px;height:8px;background:var(--red);transform:rotate(45deg)}
+
+/* ---------- message line: always two lines high, so the board never jumps ---------- */
+.msg{display:flex;align-items:center;gap:10px;min-height:56px;padding:6px 16px;font-size:16px;line-height:1.25;font-weight:600;color:var(--text)}
+.msg b{color:var(--straw);font-weight:800}
+.msg.turn::before,.msg.warn::before,.msg.good::before{content:"";flex:none;width:10px;height:10px;transform:rotate(45deg);background:var(--straw)}
+.msg.warn::before{background:var(--red);box-shadow:0 0 0 2px var(--straw)}
+.msg.good::before{background:var(--stain)}
+.msg.wait{color:var(--text-dim)}
+
+/* ---------- road strip: 4 stops ---------- */
+.road{display:flex;align-items:center}
+.stop{position:relative;display:block;width:30px;height:30px;flex:none}
+.stop + .stop{margin-left:18px}
+.stop + .stop::before{content:"";position:absolute;right:100%;top:50%;width:18px;height:0;border-top:3px dotted var(--bench-line)}
+.stop.done + .stop::before{border-top:3px solid var(--wood-shade)}
+.stop svg{display:block;width:100%;height:100%;overflow:visible}
+.stop b{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.wp-stop-bg{fill:var(--bench-up);stroke:var(--bench-line);stroke-width:2.5;stroke-linejoin:round}
+.wp-stop-gl{fill:var(--text-dim);stroke:var(--text-dim)}
+.wp-stop-ok{stroke:var(--ink);display:none}
+.stop.now{transform:scale(1.22)}
+.stop.now .wp-stop-bg{fill:var(--red);stroke:var(--straw);stroke-width:3}
+.stop.now .wp-stop-gl{fill:var(--straw);stroke:var(--straw)}
+.stop.done .wp-stop-bg{fill:var(--wood);stroke:var(--outline)}
+.stop.done .wp-stop-gl{display:none}
+.stop.done .wp-stop-ok{display:block}
+.stop.boss{width:34px;height:34px}
+
+/* ---------- board ---------- */
+.board{position:relative;width:100%;max-width:var(--board-max,100%);aspect-ratio:1;margin:0 auto;display:grid;grid-template-columns:repeat(8,1fr);grid-template-rows:repeat(8,1fr);background:var(--outline);flex:none;contain:layout}
+.sq{position:relative;background-color:var(--lime);
+  background-image:var(--tint,linear-gradient(transparent,transparent)),repeating-linear-gradient(91deg,rgba(124,84,36,.09) 0 1px,transparent 1px 6px,rgba(124,84,36,.05) 6px 7px,transparent 7px 11px)}
+.sq.d{background-color:var(--stain);
+  background-image:var(--tint,linear-gradient(transparent,transparent)),repeating-linear-gradient(89deg,rgba(16,52,46,.13) 0 1px,transparent 1px 6px,rgba(16,52,46,.07) 6px 7px,transparent 7px 11px)}
+.sq::before,.sq::after{content:"";position:absolute;pointer-events:none;display:none}
+/* square names, for lessons that say "b4" */
+.co{position:absolute;font-size:9.5px;font-weight:800;line-height:1;font-style:normal;color:rgba(20,33,31,.5);pointer-events:none}
+.co.r{left:2px;top:2px}.co.f{right:3px;bottom:2px}
+.sq.d .co{color:rgba(255,241,201,.8)}
+
+/* marks. Tints sit in the background, the rest in ::before (under pieces) and ::after */
+.sq.last{--tint:linear-gradient(rgba(255,236,130,.5),rgba(255,236,130,.5))}
+.sq.sel{--tint:linear-gradient(rgba(255,236,130,.82),rgba(255,236,130,.82));box-shadow:inset 0 0 0 3px var(--ink)}
+/* Danger Tint: pencil hatching, the way a carver marks waste wood. Pattern, not hue. */
+.sq.danger::before{display:block;inset:0;background:repeating-linear-gradient(135deg,rgba(29,23,48,.5) 0 2.5px,transparent 2.5px 7.5px);box-shadow:inset 0 0 0 1.5px rgba(29,23,48,.45)}
+/* check: red lead disc and a hard frame */
+.sq.check::before{display:block;inset:0;background:radial-gradient(circle,rgba(226,71,42,.98) 0 40%,rgba(226,71,42,.55) 58%,rgba(226,71,42,0) 76%);box-shadow:inset 0 0 0 3px var(--red),inset 0 0 0 5px var(--straw)}
+/* can move here: ink dot */
+.sq.dot::after{display:block;left:34%;top:34%;width:32%;height:32%;border-radius:50%;background:rgba(20,33,31,.68);box-shadow:0 0 0 2px rgba(255,241,201,.7)}
+/* can capture here: ring round the piece */
+.sq.ring::after{display:block;inset:3%;border-radius:50%;border:4px solid var(--red);box-shadow:0 0 0 2px var(--straw),inset 0 0 0 2px var(--straw)}
+/* prologue target */
+.sq.goal::after{display:block;inset:9%;border-radius:50%;border:3px dashed var(--ink);background:rgba(255,241,201,.75)}
+.sq.goal.has::after{background:none;border-color:var(--straw);box-shadow:0 0 0 2px var(--ink)}
+
+.pieces{position:absolute;inset:0;pointer-events:none}
+/* a piece: builder sets --c (file 0..7 from the left) and --r (row 0..7 from the top) */
+.pc{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transform:translate(calc(var(--c)*100%),calc(var(--r)*100%));transition:transform 170ms cubic-bezier(.3,.9,.3,1);z-index:2;will-change:transform}
+.pc>*{display:block;position:absolute;inset:3% 3% 1% 3%}
+.pc.lift{z-index:5}
+/* Loose Piece Mark: red dot with a pale rim, top right of the piece */
+.pc.loose::after{content:"";position:absolute;inset:auto;right:3%;top:3%;width:28%;height:28%;border-radius:50%;background:var(--red);box-shadow:0 0 0 2px var(--straw),0 0 0 3.5px var(--ink)}
+.arrow{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4;fill:none}
+
+/* banner over the board for wins and draws */
+.banner{position:absolute;left:8%;right:8%;top:36%;z-index:8;padding:14px 12px;border-radius:var(--r-m);background:var(--wood);color:var(--ink);text-align:center;box-shadow:0 4px 0 var(--wood-edge),0 0 0 3px var(--outline)}
+.banner h2{color:var(--ink)}
+.banner .sub{color:var(--ink-soft)}
+
+/* ---------- trays and army ---------- */
+.tray{display:flex;align-items:center;gap:1px;min-width:0}
+.tray .mini{width:24px;height:24px;flex:none}
+.tray .mini.gone{opacity:.28}
+.unit{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;width:38px;flex:none}
+.unit .wp-svg{width:36px;height:36px}
+.unit .wp-pips{display:block;height:10px;width:auto}
+.unit.out{opacity:.6}
+.unit.aim{background:var(--bench-up);border-radius:var(--r-s);box-shadow:0 0 0 2px var(--straw)}
+.outbox{display:flex;align-items:center;gap:2px;margin-left:auto;padding:2px 6px 2px 8px;border-radius:var(--r-s);box-shadow:inset 0 0 0 2px var(--bench-line);min-height:52px}
+.outbox .label{writing-mode:vertical-rl;transform:rotate(180deg);font-size:10.5px}
+
+/* ---------- title ---------- */
+.title .heroart{flex:1 1 auto;min-height:180px;max-height:360px;overflow:hidden}
+.title .foot{margin-top:auto}
+.title .heroart .wp-hero{display:block;width:100%;height:100%}
+.title .head{padding:16px 20px 6px}
+.title .tagline{margin-top:8px;font-size:17px;color:var(--text);max-width:19em}
+.title .stats{display:flex;gap:14px;margin-top:10px}
+.title .links{display:flex;justify-content:space-between}
+
+/* ---------- fight ---------- */
+.bar{display:flex;align-items:center;justify-content:space-between;height:46px;padding:0 6px 0 16px;flex:none}
+.foe{display:flex;align-items:center;gap:8px;height:30px;padding:0 12px 0 16px;flex:none}
+.foe .count{margin-left:auto}
+.fight .msg{flex:1 1 56px}
+.army{display:flex;align-items:center;gap:2px;padding:2px 12px;min-height:56px;flex:none}
+.acts{display:flex;align-items:center;gap:8px;padding:6px 12px 10px;flex:none}
+.acts .btn{flex:1.4 1 0;min-height:54px;width:auto;font-size:16px}
+
+/* ---------- reward ---------- */
+.picks{display:flex;flex-direction:column;gap:12px;padding:6px 16px}
+.pick{display:grid;grid-template-columns:76px 1fr;align-items:center;gap:12px;width:100%;min-height:104px;padding:10px 14px 10px 10px;text-align:left;border-radius:var(--r-m);background:var(--wood);color:var(--ink);box-shadow:0 4px 0 var(--wood-edge);transition:transform 120ms ease-out}
+.pick .art{width:76px;height:76px;border-radius:var(--r-s);background:var(--lime);box-shadow:inset 0 0 0 2px var(--wood-shade);padding:5px}
+.pick:nth-child(even) .art{background:var(--stain);box-shadow:inset 0 0 0 2px rgba(16,52,46,.35)}
+.pick .sub{color:var(--ink-soft);font-size:14.5px;margin-top:3px}
+.pick.on{box-shadow:0 4px 0 var(--red-deep),0 0 0 4px var(--red);transform:translateY(-2px)}
+.picks.chosen .pick:not(.on){opacity:.55}
+
+/* ---------- loss and lesson ---------- */
+.loss .head{padding:14px 20px 10px}
+.lesson{margin:10px 12px 0;padding:12px 14px}
+.lesson .lead{font-size:13px;font-weight:800;color:var(--red-deep)}
+.lesson .say{font-size:17px;font-weight:700;line-height:1.28;margin-top:2px}

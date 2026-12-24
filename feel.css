@@ -1,0 +1,101 @@
+/* Woodpusher feel. Transform and opacity only. See feel.md for where each class goes.
+   Rule: .pc carries the square position in its own transform, so every effect animates the CHILD of .pc. */
+:root{--ease-out:cubic-bezier(.2,.9,.25,1);--ease-knock:cubic-bezier(.3,1.5,.5,1);--ease-fall:cubic-bezier(.55,.05,.8,.4)}
+
+/* 1 move: .pc slides by its transition (theme.css, 170ms). On arrival add .fx-land */
+.pc.fx-land>*{animation:wp-land 150ms var(--ease-out)}
+@keyframes wp-land{0%{transform:translateY(-7%) scale(1.06)}60%{transform:translateY(1%) scale(1.03,.95)}100%{transform:none}}
+
+/* 2 you capture: the taker strikes, the taken piece bursts into chips */
+.pc.fx-strike>*{animation:wp-strike 230ms var(--ease-knock)}
+@keyframes wp-strike{0%{transform:scale(1.22) rotate(-5deg)}55%{transform:scale(.94,1.04)}100%{transform:none}}
+.pc.fx-taken>*{animation:wp-taken 200ms ease-in forwards}
+@keyframes wp-taken{0%{transform:none;opacity:1}100%{transform:scale(.55) rotate(14deg);opacity:0}}
+.wp-chips{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transform:translate(calc(var(--c)*100%),calc(var(--r)*100%));z-index:6;pointer-events:none}
+.wp-chips i{position:absolute;left:38%;top:38%;width:24%;height:17%;background:#8C6046;clip-path:polygon(0 30%,100% 0,78% 100%);opacity:0;animation:wp-chip 330ms var(--ease-out) var(--d,0ms) forwards}
+.wp-chips i:nth-child(odd){background:#3A2218;width:18%}
+.wp-chips i:nth-child(3n){background:#B98A66;clip-path:polygon(0 0,100% 40%,20% 100%)}
+.wp-chips-w i{background:#F5E6BF}.wp-chips-w i:nth-child(odd){background:#D6B682}.wp-chips-w i:nth-child(3n){background:#FFF9E3}
+.wp-chips.big i{width:34%;height:24%;animation-duration:480ms}
+@keyframes wp-chip{0%{transform:translate(0,0) rotate(0) scale(.5);opacity:1}70%{opacity:1}100%{transform:translate(var(--x),var(--y)) rotate(var(--r)) scale(1);opacity:0}}
+
+/* 3 your piece is captured: jolt, split in two, then off to the tray. Child of .pc is WP_ART.split() */
+.wp-split{display:block}
+.wp-half{position:absolute;inset:0}
+.wp-half-l{clip-path:polygon(0 0,46% 0,56% 22%,43% 40%,57% 62%,46% 80%,52% 100%,0 100%)}
+.wp-half-r{clip-path:polygon(46% 0,100% 0,100% 100%,52% 100%,46% 80%,57% 62%,43% 40%,56% 22%)}
+.wp-flash{position:absolute;left:44%;top:-4%;width:12%;height:108%;background:#FFF9E3;clip-path:polygon(20% 0,60% 0,100% 24%,40% 42%,100% 62%,45% 80%,70% 100%,30% 100%,10% 80%,60% 62%,0 42%,60% 24%);opacity:0}
+.pc.fx-split{z-index:1}
+.pc.fx-split>.wp-split{animation:wp-jolt 110ms linear,wp-totray 380ms var(--ease-fall) 560ms forwards}
+.pc.fx-split .wp-half-l{animation:wp-part-l 300ms var(--ease-knock) 110ms forwards}
+.pc.fx-split .wp-half-r{animation:wp-part-r 300ms var(--ease-knock) 110ms forwards}
+.pc.fx-split .wp-flash{animation:wp-flash 260ms ease-out 90ms}
+@keyframes wp-part-l{to{transform:translate(-36%,6%) rotate(-17deg)}}
+@keyframes wp-part-r{to{transform:translate(36%,8%) rotate(19deg)}}
+@keyframes wp-flash{0%{opacity:0;transform:scaleX(.4)}25%{opacity:1;transform:scaleX(1.6)}100%{opacity:0;transform:scaleX(1)}}
+@keyframes wp-totray{0%{transform:none;opacity:1}100%{transform:translate(var(--tx,0),var(--ty,260%)) scale(.6);opacity:0}}
+@keyframes wp-jolt{0%{transform:translateX(0)}25%{transform:translateX(-6%)}50%{transform:translateX(6%)}75%{transform:translateX(-3%)}100%{transform:none}}
+/* the capturing enemy piece arrives hard */
+.pc.fx-hit>*{animation:wp-strike 230ms var(--ease-knock)}
+
+/* 5 fair trade: no split. The piece lifts off whole, a soft ring opens, it drifts to the tray */
+.pc.fx-relief>*{animation:wp-relief 520ms ease-in-out forwards}
+@keyframes wp-relief{0%{transform:none;opacity:1}35%{transform:translateY(-16%) scale(1.06);opacity:1}100%{transform:translate(var(--tx,0),var(--ty,260%)) scale(.6);opacity:0}}
+.wp-okring{position:absolute;left:0;top:0;width:12.5%;height:12.5%;transform:translate(calc(var(--c)*100%),calc(var(--r)*100%));z-index:3;pointer-events:none}
+.wp-okring::before{content:"";position:absolute;inset:6%;border-radius:50%;border:3px solid #FFF1C9;opacity:0;animation:wp-okring 520ms ease-out forwards}
+@keyframes wp-okring{0%{transform:scale(.5);opacity:.95}100%{transform:scale(1.7);opacity:0}}
+
+/* 6 check: the king square beats twice, the king flinches */
+.sq.check::before{animation:wp-beat 520ms ease-in-out 2}
+@keyframes wp-beat{0%,100%{opacity:1}50%{opacity:.35}}
+.pc.fx-flinch>*{animation:wp-jolt 260ms linear}
+
+/* prologue target breathes */
+.sq.goal::after{animation:wp-breathe 1400ms ease-in-out infinite}
+@keyframes wp-breathe{0%,100%{transform:scale(1);opacity:1}50%{transform:scale(.84);opacity:.75}}
+/* arrows draw in by fading, not by dash */
+.arrow{animation:wp-fade 200ms ease-out}
+@keyframes wp-fade{from{opacity:0}to{opacity:1}}
+
+/* 7 win by mate: the enemy king tips over, your pieces hop in turn, the banner rises */
+.pc.fx-topple>*{transform-origin:70% 92%;animation:wp-topple 620ms var(--ease-fall) forwards}
+@keyframes wp-topple{0%{transform:rotate(0)}18%{transform:rotate(-7deg)}70%{transform:rotate(84deg)}82%{transform:rotate(76deg)}100%{transform:rotate(82deg)}}
+.pc.fx-hop>*{animation:wp-hop 420ms var(--ease-out) calc(380ms + var(--i,0)*70ms) backwards}
+@keyframes wp-hop{0%,100%{transform:none}40%{transform:translateY(-22%) scale(1.05)}75%{transform:translateY(0) scale(1.04,.94)}}
+.banner.fx-rise{animation:wp-rise 360ms var(--ease-knock) 700ms backwards}
+@keyframes wp-rise{from{transform:translateY(40%) scale(.9);opacity:0}to{transform:none;opacity:1}}
+
+/* 8 win by rout: last enemy piece bursts big (chips with .big), their king bows and stays bowed */
+.pc.fx-bow>*{transform-origin:50% 92%;animation:wp-bow 520ms ease-in-out 200ms forwards}
+@keyframes wp-bow{0%{transform:none;opacity:1}60%{transform:rotate(26deg);opacity:.8}100%{transform:rotate(20deg);opacity:.6}}
+
+/* 9 loss, about 1.5 s in all: king goes down (650), board quiets (from 350), lesson sheet comes up (from 900) */
+.pc.fx-fall>*{transform-origin:30% 92%;animation:wp-fall 650ms var(--ease-fall) forwards}
+@keyframes wp-fall{0%{transform:rotate(0)}20%{transform:rotate(6deg)}72%{transform:rotate(-85deg)}84%{transform:rotate(-78deg)}100%{transform:rotate(-83deg)}}
+.board.fx-quiet{animation:wp-quiet 500ms ease-out 350ms forwards}
+@keyframes wp-quiet{to{opacity:.5}}
+.fx-up{animation:wp-up 420ms var(--ease-out) 900ms backwards}
+@keyframes wp-up{from{transform:translateY(100%)}to{transform:none}}
+/* the way back in: one nudge on the new run button, once */
+.btn.fx-beckon{animation:wp-beckon 500ms ease-in-out 1500ms 1}
+@keyframes wp-beckon{0%,100%{transform:none}40%{transform:scale(1.04)}}
+/* screens and sheets in general */
+.fx-in{animation:wp-fade 180ms ease-out}
+.sheet.fx-sheet{animation:wp-up 300ms var(--ease-out)}
+
+/* reduced motion: nothing travels or spins. States change with a short fade. */
+@media (prefers-reduced-motion:reduce){
+  .pc{transition:none}
+  .pc.fx-land>*,.pc.fx-strike>*,.pc.fx-hit>*,.pc.fx-flinch>*,.pc.fx-hop>*,.sq.goal::after,.btn.fx-beckon,.pc.fx-split .wp-half,.pc.fx-split .wp-flash{animation:none}
+  .wp-chips,.wp-okring{display:none}
+  .pc.fx-taken>*,.pc.fx-relief>*,.pc.fx-split>.wp-split{animation:wp-out 200ms linear forwards}
+  .pc.fx-split>.wp-split{animation-delay:350ms}
+  .pc.fx-topple>*,.pc.fx-fall>*,.pc.fx-bow>*{animation:wp-dim 250ms linear forwards}
+  .sq.check::before{animation:none}
+  .board.fx-quiet{animation:wp-quiet 250ms linear forwards}
+  .fx-up,.sheet.fx-sheet,.banner.fx-rise{animation:wp-fade 250ms linear backwards}
+  .fx-up{animation-delay:300ms}
+  .btn:active{transform:none}
+}
+@keyframes wp-out{to{opacity:0}}
+@keyframes wp-dim{to{opacity:.4}}
