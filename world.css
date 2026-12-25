@@ -1,0 +1,139 @@
+/* Woodpusher round 3: the world map, the workshop and the practice yard. Load after extra.css. Pictures come from world.js. */
+
+/* ---------- the world: <main class="screen worldview"> .bar, p.maphint, .worldmap, .placecard ---------- */
+.worldview .bar{gap:8px}
+.wordmark.small{flex:1 1 auto;min-width:0;font-size:22px;letter-spacing:-.01em;text-shadow:0 1.5px 0 var(--wood-edge),0 3px 0 var(--bench-deep);white-space:nowrap}
+.timber{flex:none;display:inline-flex;align-items:center;gap:5px;height:30px;padding:0 10px 0 7px;border-radius:15px;background:var(--bench-deep);box-shadow:inset 0 0 0 2px var(--bench-line);font-size:15px;line-height:1;color:var(--straw);font-variant-numeric:tabular-nums;white-space:nowrap}
+.timber b{font-weight:800}
+.wp-timber{display:block;width:20px;height:20px;flex:none}
+.timber.fx-gain{animation:ww-gain 520ms var(--ease-knock,ease-out)}
+@keyframes ww-gain{0%{transform:scale(1)}35%{transform:scale(1.18);background:var(--walnut)}100%{transform:none}}
+
+/* The map takes what room is left and shrinks before the card does. The picture is drawn past its own edges,
+   so a box that is wider or taller than the picture shows more land, never a bare strip. */
+.worldmap{position:relative;flex:1 1 auto;min-height:0;overflow:hidden;background:#225B52;box-shadow:inset 0 2px 0 var(--bench-deep),inset 0 -2px 0 var(--bench-deep)}
+.wp-world{position:absolute;inset:0;display:block;width:100%;height:100%;overflow:visible;touch-action:manipulation}
+.wp-world .land{pointer-events:none}
+.worldmap::after{content:"";position:absolute;inset:0;pointer-events:none;box-shadow:inset 0 2px 0 var(--bench-deep),inset 0 -2px 0 var(--bench-deep),inset 0 14px 18px -14px rgba(15,46,42,.55)}
+
+.spot{cursor:pointer;outline:none;-webkit-tap-highlight-color:transparent}
+.spot .art{transition:transform 160ms ease-out;transform-box:fill-box;transform-origin:50% 100%}
+.spot .ring,.spot .beck{fill:none;stroke:var(--straw);stroke-width:3;pointer-events:none}
+.spot .ring{opacity:0;fill:rgba(255,241,201,.12);filter:drop-shadow(0 0 1.2px #14211F) drop-shadow(0 0 1.2px #14211F)}
+.spot .pin{opacity:0;fill:var(--red);stroke:var(--straw);stroke-width:2.5;stroke-linejoin:round;pointer-events:none;transform-box:fill-box;transform-origin:center}
+.spot.aim .ring{opacity:1;outline:0}
+.spot.aim .pin{opacity:1;animation:ww-drop 260ms var(--ease-knock,ease-out)}
+.spot.aim .art{transform:translateY(-3px) scale(1.04)}
+.spot:focus-visible .ring{opacity:1;stroke-dasharray:6 5}
+@keyframes ww-drop{from{transform:translateY(-12px);opacity:0}to{transform:none;opacity:1}}
+/* tap here first: a ring that breathes */
+.spot .beck{transform-box:fill-box;transform-origin:center;animation:ww-call 1600ms ease-in-out infinite}
+.spot.aim .beck{display:none}
+@keyframes ww-call{0%,100%{transform:scale(.96);opacity:.95}50%{transform:scale(1.05);opacity:.3}}
+/* shut and sketched places stay quiet until they are cut */
+.spot.shut .art{opacity:.92}
+.spot .mist{animation:ww-mist 9s ease-in-out infinite alternate}
+@keyframes ww-mist{from{transform:translateX(-5px)}to{transform:translateX(6px)}}
+/* the run under way: your king stands there */
+.spot .king{animation:ww-stand 2200ms ease-in-out infinite}
+.spot .here{pointer-events:none}
+@keyframes ww-stand{0%,100%{translate:0 0}50%{translate:0 -1.6px}}
+.spot .flag{transform-box:fill-box;transform-origin:0 100%;animation:ww-flag 3s ease-in-out infinite}
+@keyframes ww-flag{0%,100%{transform:skewY(0)}50%{transform:skewY(-5deg)}}
+
+/* the card under the map is the map screen's own .placecard. Kinds here: workshop, yard, area, sketch, shut */
+.worldview .placecard.sketch{background:var(--lime)}
+.worldview .placecard.sketch .kind{background:none;color:var(--graphite);box-shadow:inset 0 0 0 2px var(--graphite)}
+.worldview .placecard.shut{background:var(--wood-shade)}
+.worldview .placecard.shut .kind{background:var(--wood);box-shadow:inset 0 0 0 2px var(--outline)}
+.worldview .placecard.shut .waits,.worldview .placecard.sketch .waits{font-size:15px;line-height:1.3}
+.worldview .placecard .kindrow .wp-mark,.worldview .placecard .kindrow .wp-timber{width:22px;height:22px;flex:none}
+
+/* first time ever: the goal, as a sheet over the lower part of the map */
+.sheet .goal,.sheet.goal{background:none;box-shadow:none;padding:0}
+.card.goal h2{font-size:24px;margin-bottom:8px}
+.sheet .goal p,.card.goal p{position:relative;padding-left:22px;font-size:16.5px;font-weight:600;line-height:1.34;color:var(--ink)}
+.sheet .goal p+p,.card.goal p+p{margin-top:8px}
+.sheet .goal p::before,.card.goal p::before{content:"";position:absolute;left:3px;top:.42em;width:9px;height:9px;background:var(--red);box-shadow:0 0 0 2px var(--outline);transform:rotate(45deg)}
+.sheet .goal+.btn,.sheet .goal .btn,.card.goal .btn{margin-top:14px}
+@media (max-height:600px){.card.goal h2{font-size:21px;margin-bottom:6px}.sheet .goal p,.card.goal p{font-size:15px;line-height:1.3}.sheet .goal p+p,.card.goal p+p{margin-top:6px}}
+
+/* ---------- workshop and yard share a header picture: .bar, .scene, .pad.head ---------- */
+.scene{flex:none;height:118px;overflow:hidden;box-shadow:0 2px 0 var(--bench-deep),0 -2px 0 var(--bench-deep)}
+.wp-scene{display:block;width:100%;height:100%}
+.workshop .bar .h3,.yard .bar .h3{color:var(--straw)}
+.workshop .head,.yard .head{flex:none;padding-top:10px;padding-bottom:8px}
+.workshop .head h2,.yard .head h2{font-size:23px}
+.workshop .head .sub,.yard .head .sub{margin-top:3px;font-size:14.5px;line-height:1.3;color:var(--text)}
+@media (max-height:620px){.scene{height:84px}.workshop .head,.yard .head{padding-top:8px;padding-bottom:6px}.workshop .head h2,.yard .head h2{font-size:21px}}
+
+/* the shelf: five wares, scrolls */
+.shelf{flex:1 1 auto;min-height:0;overflow-y:auto;-webkit-overflow-scrolling:touch;display:flex;flex-direction:column;gap:10px;padding:4px 12px calc(16px + var(--safe-b))}
+.ware{flex:none;display:grid;grid-template-columns:54px 1fr auto;align-items:center;column-gap:10px;padding:9px 10px 8px 9px;border-radius:var(--r-m);background:var(--wood);color:var(--ink);box-shadow:0 3px 0 var(--wood-edge)}
+.ware .art{grid-column:1;grid-row:1/3;width:54px;height:54px;border-radius:var(--r-s);background:var(--lime);box-shadow:inset 0 0 0 2px var(--wood-shade);padding:3px}
+.wp-item,.wp-mark{display:block;width:100%;height:100%;overflow:visible}
+/* the body's children sit straight in the grid, so the Mark line can run the full width under the picture and the button */
+.ware .body{display:contents}
+.ware h3{grid-column:2;grid-row:1;align-self:end;font-size:16.5px;line-height:1.15}
+.ware .sub{grid-column:2;grid-row:2;align-self:start;margin-top:1px;font-size:13.5px;line-height:1.25;color:var(--ink-soft)}
+.ware .need{grid-column:1/-1;grid-row:3;display:flex;align-items:center;gap:7px;margin-top:7px;padding-top:6px;border-top:2px dotted var(--wood-edge);min-width:0}
+.ware .badge{flex:none;width:28px;height:28px}
+.ware .need .txt{flex:1 1 auto;min-width:0;font-size:13px;font-weight:700;line-height:1.22;color:var(--ink)}
+.ware .prog{flex:none;padding:2px 7px 3px;border-radius:9px;background:var(--wood-shade);font-size:12px;font-weight:800;line-height:1.2;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}
+.ware .btn.small{grid-column:3;grid-row:1/3;min-width:74px;max-width:96px;min-height:48px;padding:6px 10px;font-size:15px;line-height:1.12}
+/* ready: the Mark is won and the timber is there */
+.ware.ready{box-shadow:0 3px 0 var(--wood-edge),0 0 0 3px var(--straw)}
+.ware.ready .prog{background:#EDA91F;color:#2E1A08}
+/* owned and coming along on runs */
+.ware.owned{background:var(--straw);box-shadow:0 3px 0 #B56F0B,inset 0 0 0 2px #EDA91F}
+.ware.owned .art{background:var(--wood);box-shadow:inset 0 0 0 2px #EDA91F}
+.ware.owned .btn.small,.ware.off .btn.small{background:var(--wood);color:var(--ink);box-shadow:0 3px 0 var(--wood-edge),inset 0 0 0 2px var(--wood-edge)}
+/* owned but left at home */
+.ware.off{background:var(--wood-shade);box-shadow:0 3px 0 var(--wood-edge)}
+.ware.off .prog{background:var(--wood)}
+.ware.off .art{opacity:.6}
+.ware.off .sub{color:#3D4A46}
+/* short: no Mark yet, or not enough timber */
+.ware.short .art{background:var(--wood-shade);box-shadow:inset 0 0 0 2px var(--wood-edge)}
+.ware.short .art .wp-item{opacity:.55;filter:saturate(.5)}
+.ware.short .btn.small,.ware .btn.small[disabled]{opacity:1;background:var(--wood-shade);color:#3D4A46;box-shadow:inset 0 0 0 2px var(--wood-edge)}
+.shelf .limit{flex:none;padding:2px 6px;font-size:13.5px;line-height:1.3;color:var(--text-dim)}
+@media (max-width:359px){.ware{grid-template-columns:48px 1fr auto;column-gap:8px;padding:8px}.ware .art{width:48px;height:48px}.ware h3{font-size:15.5px}.ware .sub{font-size:13px}.ware .btn.small{min-width:64px;max-width:78px;padding:6px 6px;font-size:14px}.ware .need .txt{font-size:12px}}
+
+/* ---------- practice yard ---------- */
+.yardlist{flex:1 1 auto;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding:4px 12px calc(16px + var(--safe-b))}
+.yardlist .pick.slim{flex:none;min-height:72px;grid-template-columns:52px 1fr;padding:8px 12px 8px 9px;box-shadow:0 3px 0 var(--wood-edge)}
+.yardlist .pick.slim .art{width:52px;height:52px;padding:4px}
+.yardlist .pick.slim:active{transform:translateY(2px);box-shadow:0 1px 0 var(--wood-edge)}
+.yardlist .pick h3{font-size:17px}
+.yardlist .pick .sub{font-size:13.5px;line-height:1.25;margin-top:1px}
+
+/* how the pieces move: six small boards, two columns */
+.moves{display:grid;grid-template-columns:1fr 1fr;gap:12px 12px;margin:0;padding:4px 0 6px}
+.yard>.moves{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 14px calc(16px + var(--safe-b));align-content:start}
+.moves figure{margin:0;min-width:0}
+.moves .mini-board{--mb:100%;width:100%;height:auto;aspect-ratio:1;border-radius:8px;box-shadow:0 0 0 2px var(--outline)}
+.moves figcaption{margin-top:6px;font-size:13.5px;line-height:1.25;color:var(--ink)}
+.moves figcaption b{display:block;font-size:15.5px;font-weight:800}
+.moves figcaption span{color:var(--ink-soft)}
+.yard>.moves figcaption{color:var(--text)}
+.yard>.moves figcaption span{color:var(--text-dim)}
+.yard>.moves .mini-board{box-shadow:0 0 0 2px var(--bench-deep)}
+
+/* the word list */
+.words{margin:0;padding:2px 0 6px}
+.yard>.words{flex:1 1 auto;min-height:0;overflow-y:auto;padding:4px 16px calc(16px + var(--safe-b))}
+.words dt{font-size:16px;font-weight:800;line-height:1.2;color:var(--ink)}
+.words dt:first-letter{text-transform:uppercase}
+.words dd{margin:1px 0 0;padding-bottom:9px;font-size:14.5px;line-height:1.32;color:var(--ink-soft);border-bottom:2px dotted var(--wood-edge)}
+.words dd+dt{margin-top:9px}
+.words dd:last-child{border-bottom:0;padding-bottom:0}
+.yard>.words dt{color:var(--straw)}
+.yard>.words dd{color:var(--text);border-bottom-color:var(--bench-line)}
+
+@media (prefers-reduced-motion:reduce){
+  .spot .beck,.spot .king,.spot .mist,.spot .flag,.spot.aim .pin,.timber.fx-gain{animation:none}
+  .spot .art{transition:none}
+  .spot.aim .art{transform:none}
+  .spot .beck{opacity:.8}
+}

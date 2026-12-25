@@ -28,8 +28,8 @@ globalThis.WP_WORDS = {
     pickPromotion: 'Your pawn made it across. What should it become?',
     castled: 'Castling: the king slides two squares and the rook hops over it, all in one move.',
     castledEnemy: 'They castled: king two squares sideways, rook hops over it, all in one move.',
-    enPassantYou: 'En passant: their pawn ran two squares past yours, and yours took it in passing.',
-    enPassantEnemy: 'En passant: your pawn ran two squares past theirs, and theirs took it in passing.',
+    enPassantYou: 'A rare rule, en passant: their pawn ran two squares past yours, and yours took it in passing.',
+    enPassantEnemy: 'A rare rule, en passant: your pawn ran two squares past theirs, and theirs took it in passing.',
     promotedYou: 'Promotion: a pawn that reaches the far row becomes a stronger piece.',
     promotedEnemy: 'Their pawn reached the last row and was promoted to a stronger piece.',
     takeBack: 'Take back',
@@ -49,8 +49,8 @@ globalThis.WP_WORDS = {
     },
     winMate: 'Checkmate. Their king is attacked with no way out, and the fight is yours.',
     winRout: 'A rout. Only their king is left standing, and that wins the fight.',
-    drawStalemate: 'Stalemate: the side to move is not in check but has no legal move. A draw.',
-    drawRepetition: 'The same position has come up three times. That makes it a draw.',
+    drawStalemate: 'Stalemate: the side to move is not in check but has no move it may make. A draw.',
+    drawRepetition: 'The same board has come up three times. That makes it a draw.',
     drawLimit: 'No winner after {n} of your moves. The fight is called a draw.',
     drawPass: 'A draw lets you walk on, but there is no reward.',
     lossMate: 'Checkmate. Your king is attacked and has no way out.',
@@ -73,10 +73,15 @@ globalThis.WP_WORDS = {
   pieces: { P: 'pawn', N: 'knight', B: 'bishop', R: 'rook', Q: 'queen', K: 'king' },
 
   prologue: [
+    { id: 'king',
+      fen: '4k3/8/8/8/8/8/8/4K3 w - - 0 1',
+      text: 'The light pieces are yours, the dark theirs. You move one, then they move one. This is your king: one step, any way. Tap it, then the marked square.',
+      done: 'A king move: one step, any way. Guard it well. If your king is ever trapped, you lose the fight.',
+      goal: { type: 'reach', sq: 'e2', piece: 'K' } },
     { id: 'slide',
       fen: '6k1/8/8/8/8/8/8/R5K1 w - - 0 1',
-      text: 'This is your rook. It slides in a straight line, as far as you like. Tap it, then tap a6.',
-      done: 'That is a rook move. Up, down or sideways, never diagonally.',
+      text: 'This is your rook. It slides in a straight line, as far as you like. Tap it, then tap the marked square. Its name is a6: column a, row 6.',
+      done: 'A rook move: up, down or sideways, never diagonally. Every square is named so: column letter, row number.',
       goal: { type: 'reach', sq: 'a6', piece: 'R' } },
     { id: 'around',
       fen: '8/6k1/8/8/8/8/K7/R7 w - - 0 1',
@@ -88,6 +93,17 @@ globalThis.WP_WORDS = {
       text: 'To take a piece, land on it. It leaves the board and your rook stands in its place. Take all three pawns.',
       done: 'Three pawns, gone. In a real fight they will not stand still for it.',
       goal: { type: 'captureAll' } },
+    { id: 'pawn',
+      fen: '4k3/8/8/3p4/8/4P3/8/4K3 w - - 0 1',
+      text: 'This is your pawn. It walks one square straight ahead, but it takes one square diagonally ahead. Walk it to e4, then take their pawn on d5.',
+      done: 'Straight to walk, diagonal to take, never backward. From its first row a pawn may also step two squares.',
+      goal: { type: 'captureAll' } },
+    { id: 'guard',
+      fen: '6k1/8/2p5/3n4/8/8/8/1n1R2K1 w - - 0 1',
+      text: 'Your rook can take either knight. But one is guarded: take it, and their pawn takes your rook in return. Take the knight that nothing guards.',
+      done: 'A knight for nothing. Guarded means a friend can take back, so look for that before every capture.',
+      wrong: 'That knight is guarded: the pawn on c6 would take your rook. The board is set back. Try the other knight.',
+      goal: { type: 'free', sq: 'b1' } },
     { id: 'check',
       fen: '4k3/8/8/4p3/8/8/8/R5K1 w - - 0 1',
       text: 'When a piece attacks the enemy king, that is called check. Put your rook where it attacks their king.',
@@ -106,7 +122,7 @@ globalThis.WP_WORDS = {
     { id: 'rout',
       fen: '7k/8/8/p3n3/8/8/4b3/R5K1 w - - 0 1',
       text: 'The other way to win: take every enemy piece except the king. That is called a rout. Take all three.',
-      done: 'A rout. Mate the king or strip it bare, either wins. Next comes a real fight, where they move too.',
+      done: 'A rout. Checkmate the king or take all the rest: either wins. Now out to the world, where they move too.',
       goal: { type: 'captureAll' } }
   ],
 
@@ -156,8 +172,8 @@ Object.assign(WP_WORDS.ui, {
   testN: 'Board {i} of 5',
   testWrong: 'Not that one. Here is the move.',
   startOver: 'Start over',
-  prologueN: 'First cuts, {i} of {n}',
-  prologueAgain: 'Do the first cuts again',
+  prologueN: 'First lessons, {i} of {n}',
+  prologueAgain: 'Do the first lessons again',
   notYet: 'Not mate yet. The board is back as it was, so try another check.',
   tryAgain: 'Try again',
   toTitle: 'Back to the front page',
@@ -179,7 +195,7 @@ WP_WORDS.pieceHint = {
   B: 'A bishop slides diagonally, as far as the way is clear.',
   R: 'A rook slides along rows and columns, as far as the way is clear.',
   Q: 'A queen slides straight or diagonally, as far as the way is clear.',
-  K: 'A king steps one square any way, but never onto an attacked square.',
+  K: 'A king steps one square any way, but never where an enemy piece could take it.',
   castle: 'This king can step one square, or castle: two squares toward its rook.'
 };
 Object.assign(WP_WORDS.lesson, {
@@ -215,7 +231,7 @@ Object.assign(WP_WORDS.ui, {
 
   // after a stop, step 1: one strength
   growTitle: 'First, strengthen a piece',
-  growLine: 'Each strength is one capture a piece can survive. Tap the piece that gets a brass band.',
+  growLine: 'Each brass band lets a piece survive one more capture. Tap the piece that gets it.',
   growButton: 'Strengthen it',
   growTo: 'Your {piece} would go to strength {left}.',
   growFull: 'That one is at full strength. Tap another.',
@@ -223,10 +239,11 @@ Object.assign(WP_WORDS.ui, {
   // step 2: one card
   rewardTitle: 'Now pick one',
   rewardPick: 'One of these comes with you for the rest of the run. A new piece starts at strength 1.',
+  rewardPickBrass: 'One of these comes with you for the rest of the run. A new piece starts at strength 2.',
   toReward: 'Collect your reward',
 
   // puzzle stop
-  puzzleIntro: 'Three small boards, two tries each. Every board has one best move. Solve two to pass.',
+  puzzleIntro: 'Three small boards. You play the light pieces. Two tries each, and solving two is a pass.',
   puzzleFailed: '{n} of 3 solved. No reward this time, and one piece loses 1 strength. The run goes on.',
   puzzleCostPick: 'Choose the piece that loses 1 strength. A piece at strength 1 would leave the run.',
   puzzleWeaker: 'Your {piece} is one weaker now, at strength {left}.',
@@ -242,7 +259,7 @@ Object.assign(WP_WORDS.ui, {
 // The map, the dungeon, the world (round 3).
 Object.assign(WP_WORDS.ui, {
   // front page and the two ways to start
-  firstFight: 'Out to the map',
+  firstFight: 'Out to the world',
   startLearner: 'Learner\'s set',
   startLearnerLine: 'For learning chess. A king, a rook, two pawns and one take back per fight. The enemies are gentler.',
   startPlayer: 'Player\'s set',
@@ -297,7 +314,7 @@ Object.assign(WP_WORDS.ui, {
   best: 'Furthest: {place}',
   lossStop: 'This run ends at {place}.',
   lossBoss: 'You reached the dungeon. That is the whole map walked.',
-  lossFirst: 'Runs are meant to end. The next one gets a new map.',
+  lossFirst: 'Runs are meant to end, and each one teaches. The next gets a new map.',
 
   // one-time sheet for someone who played an earlier version
   rulesChangedTitle: 'Runs now have a map',
@@ -306,14 +323,16 @@ Object.assign(WP_WORDS.ui, {
   rulesTitle: 'The rules',
   rules: [
     'You win a fight by checkmate, or by a rout: taking every enemy piece except the king.',
-    'You lose a fight if you are checkmated or only your king is left. That ends the run, and runs are meant to end. The next run draws a new map.',
+    'You lose a fight if you are checkmated or only your king is left. That ends the run, and runs are meant to end. You go back to the world, and the next run draws a new map.',
     'A run walks up the map, one place per row, five rows. Where the path forks you choose: an easy fight, a hard fight or a puzzle bench.',
     'An easy fight pays 1 strength and a card. A hard fight pays 2 strength and a strong card. A puzzle bench pays 2 strength and a habit or a pawn.',
-    'Every piece starts at strength 1 and can grow to 3. A capture costs 1. At strength 1 the piece is gone for the run. Otherwise it sits out the fight and returns weaker.',
+    'Every piece starts at strength 1, or 2 with the workshop\'s brass, and can grow to 3. A capture costs 1. At strength 1 the piece is gone for the run. Otherwise it sits out the fight and returns weaker.',
     'A fair trade costs nothing: take a piece worth as much or more on your move just before or after, or give mate within three moves.',
     'Every path ends at the dungeon: full games on home squares, each stronger than the last. Between games you get 2 strength and a strong card. Win them all and the next area opens.',
     'Stalemate, the same position three times, or running out of moves is a draw. You walk on with no reward, but a dungeon game is played again.',
     'A puzzle bench has three boards and two tries each. Solve two to pass. Fall short and a piece you choose loses 1 strength.',
+    'Every run starts and ends on the world map. Each place you win sends timber home, win or lose the run. At the workshop, timber buys a better start for good.',
+    'A Mark is a skill shown in fights you win, such as a fork or a fair trade. Each thing at the workshop needs its Mark, and a new Mark pays extra timber.',
     'Worth: pawn 1, knight 3, bishop 3, rook 5, queen 9. A pawn that reaches the far row is a stronger piece for that fight, then a pawn again with 1 more strength.'
   ]
 });
@@ -473,4 +492,136 @@ WP_WORDS.ideaOf = {
   fence: 'pawn', hens: 'pawn', stile: 'guard', colt: 'fork', colt2: 'army', ferret: 'bishop', pair: 'two', orchard: 'trade', pair2: 'guard', cart: 'rook2',
   colt3: 'fork', ram: 'bishop', yoke: 'trade', mill: 'rook2', twins: 'army', mill2: 'kingsafe', forge: 'guard', twins2: 'two', gate: 'trade', ox: 'ladder',
   bench: 'mate1', keeper1: 'army', keeper2: 'kingsafe'
+};
+
+// ---- The world comes first, the workshop, the yard and beginner help (round 3, second pass). ----
+Object.assign(WP_WORDS.ui, {
+  // the world page, the goal, and the way in
+  goalTitle: 'What you are here to do',
+  goalLines: [
+    'Learn chess one skill at a time, and use each skill to battle your way across the world.',
+    'A run is one walk through an area: follow its map, win fights, and reach the dungeon.',
+    'Lose a fight and you come back here with timber, the wood that buys upgrades. Then go again.'
+  ],
+  goalShort: 'Learn chess. Use it to battle across the world.',
+  begin: 'Begin',
+  worldTap: 'Tap a place on the map to look at it.',
+  enterYard: 'Go to the yard',
+  enterWorkshop: 'Go to the workshop',
+  runWaits: 'A run is under way here. Your pieces are waiting.',
+  howStart: 'Have you played chess before?',
+  timberN: '{n} timber',
+  toWorld: 'Back to the world',
+  runTimber: '{n} timber came home from this run. Spend it at the workshop.',
+  runTimber0: 'No timber came home this time. It is paid from the first place you win.',
+  nextGoalNew: 'You know the moves now. Tap The Home Fields to start your first run.',
+  marksWon: 'New Mark: {name}. It pays {n} extra timber.',
+
+  // the workshop
+  wsLine: 'The carver\'s bench. Timber buys a better start for every run, and what you buy is kept.',
+  wsTimber: '{n} timber on the bench',
+  wsBuy: 'Buy: {n} timber',
+  wsShort: '{n} more timber needed',
+  wsNeeds: 'Mark needed',
+  wsProgress: '{i} of {n}',
+  wsTaken: 'Comes on every run',
+  wsLeft: 'Left at home',
+  wsLimit: 'At most two extra pieces come along on a run. Leave one at home to take another.',
+  wsWon: 'Mark earned',
+  wsBought: 'Yours for good: {name}.',
+  wsGift: 'The carver kept count. Your earlier runs left {n} timber on the bench.',
+
+  // the practice yard
+  yardLine: 'The practice yard. Nothing is lost here. Do a lesson again, or look up a move or a word.',
+  yardLessons: 'Do the first lessons',
+  yardMoves: 'How the pieces move',
+  yardWords: 'Chess words',
+  yardBoards: 'Knight and bishop practice',
+  yardLessonsLine: 'Ten short boards, from the very first step.',
+  yardMovesLine: 'Six small pictures, one for each piece.',
+  yardWordsLine: 'Check, fork, fair trade and the rest.',
+  yardBoardsLine: 'The knight and the bishop, one board each.',
+  meetTitle: { N: 'Meet the knight', B: 'Meet the bishop' },
+
+  // beginner help
+  coachOn: 'Beginner help: on',
+  coachOff: 'Beginner help: off',
+  askLessons: 'Show me the first lessons instead',
+  hint: 'Show a hint',
+  mapHintNew: 'New here? Start with an easy fight. Tap one to look first.',
+  coachGoal: 'Your move. To win, take every piece but their king, or checkmate it. Tap one of your pieces to begin.',
+  coachMarks: 'Dots are squares this piece can go to. A red ring is a piece it can take. Tap one.',
+  coachThink: 'Before you move, ask one thing: could one of their pieces take mine on that square?',
+  coachReach: 'The striped squares are where their {piece} could take a piece of yours. Tread with care.',
+  coachThreat: 'Their {attacker} can take your {victim} now. Move it, guard it, or strike first.',
+  coachCheckThem: 'Check. You attack their king, and it must answer at once: move, block or take.',
+
+  // the first map sheet, shown once to beginners
+  howRunTitle: 'How a run works',
+  howRun: [
+    'Pick a path up the map, one place at a time. Every path ends at the dungeon.',
+    'Strength is how many captures it takes to remove a piece from the run. More is better.',
+    'A card is a new piece or a habit. A habit is a small helper you carry, like one take back.',
+    'Losing a fight ends the run. That is normal: you go home with timber and get a new map.'
+  ]
+});
+
+// what a card on the world map says when a place is tapped. shut = why you cannot go there yet
+WP_WORDS.spots = {
+  workshop: { name: 'The workshop', line: 'The carver\'s bench. Spend timber here on a better start for every run.' },
+  yard: { name: 'The practice yard', line: 'Do the first lessons again, see how each piece moves, or look up a chess word.' },
+  area2: { shut: 'The way in is through the Tithe Barn. Clear the Home Fields dungeon first.' },
+  later: { shut: 'Not cut yet. Nobody has come back to say what is there.' }
+};
+
+// things the workshop sells. Each lasts for every run once bought.
+WP_WORDS.items = {
+  pawn: { name: 'One more pawn', line: 'Start each run with one more pawn.' },
+  bishop: { name: 'A bishop from the start', line: 'Start each run with a bishop. It slides along diagonals.' },
+  knight: { name: 'A knight from the start', line: 'Start each run with a knight. It jumps in an L, over anything.' },
+  band: { name: 'Brass for every piece', line: 'Every piece joins a run at strength 2, not 1, so one capture does not remove it.' },
+  habit: { name: 'Danger tint, every run', line: 'Start each run with Danger tint, which shades every square the enemy attacks.' }
+};
+
+// Marks: skills shown in fights you win. Each workshop item needs one.
+WP_WORDS.marks = {
+  promote: { name: 'The Long Walk', line: 'In a fight you win, walk a pawn to the far row. It becomes a stronger piece there.' },
+  bishop: { name: 'The Long Diagonal', line: 'Win 3 fights in which your bishop took a piece.' },
+  fork: { name: 'The Fork', line: 'In fights you win, 3 times: your knight attacks two at once, such as king and rook.' },
+  plain: { name: 'Plain Play', line: 'Win a fight with no habit used: no take back, and the tint and marks switched off.' },
+  trade: { name: 'The Fair Trade', line: 'In fights you win, 5 fair trades: lose a piece and take one worth as much.' }
+};
+
+// chess words, in the order a beginner meets them
+WP_WORDS.glossary = [
+  ['turn', 'You move one piece, then they move one. Each of those is a turn, and nobody may skip one.'],
+  ['capture', 'Taking a piece: you land on its square, it leaves the board, and yours stands there.'],
+  ['guarded', 'A piece is guarded when a friend could take back whatever takes it.'],
+  ['check', 'A king is under attack. It must get safe at once: move away, block, or take the attacker.'],
+  ['checkmate', 'Check with no way out. The fight is over, and the side that gave it wins.'],
+  ['rout', 'Taking every enemy piece except the king. In Woodpusher that wins the fight too.'],
+  ['stalemate', 'The side to move is not in check but has no move it may make. The fight is a draw.'],
+  ['fork', 'One piece attacks two at once. Only one of them can move away in a single turn.'],
+  ['worth', 'Pawn 1, knight 3, bishop 3, rook 5, queen 9. The king has no number: lose it and you lose.'],
+  ['fair trade', 'You lose a piece and take one worth as much or more. Your piece keeps its strength.'],
+  ['castling', 'One move for two pieces: the king slides two squares toward a rook, which hops over it.'],
+  ['promotion', 'A pawn that reaches the far row becomes a stronger piece, most often a queen.'],
+  ['strength', 'From 1 to 3. A capture costs a piece 1 strength. Captured at strength 1, it leaves the run.'],
+  ['habit', 'A small helper you carry through a run, such as one take back in every fight.'],
+  ['timber', 'Wood your runs send home. At the workshop it buys a better start, for good.'],
+  ['Mark', 'A skill you have shown in fights you won. Each thing at the workshop needs its Mark.']
+];
+
+// a practice board the first time this kind of piece turns up, yours or theirs
+WP_WORDS.meet = {
+  N: {
+    fen: '4k3/8/8/3p4/5p2/2N5/8/4K3 w - - 0 1',
+    text: 'This is a knight. It jumps in an L: two squares one way, then one to the side. It is the only piece that jumps over others. Take both pawns.',
+    done: 'Two jumps, two pawns. Every jump lands a knight on the other square color, and nothing can block it.',
+    goal: { type: 'captureAll' } },
+  B: {
+    fen: '4k3/8/5p2/8/3p4/4B3/8/4K3 w - - 0 1',
+    text: 'This is a bishop. It slides diagonally as far as the way is clear, so it never leaves its square color. Take both pawns.',
+    done: 'A bishop move. This one lives on the dark squares and can never touch a piece on a light one.',
+    goal: { type: 'captureAll' } }
 };

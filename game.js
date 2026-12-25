@@ -14,6 +14,11 @@
   const PAY = { easy: { str: 1, cards: ['minor', 'P', 'habit'] }, hard: { str: 2, cards: ['N', 'B', 'R'] }, puzzle: { str: 2, cards: ['habit', 'P'] }, dungeon: { str: 2, cards: ['N', 'B', 'R'] } };
   const HABITS = ['danger', 'loose', 'takeback'];
 
+  // Between runs: timber buys things in the Workshop, and each thing needs its Mark, a skill shown in fights you win.
+  // An item is taken into a run by naming it in newRun's kit. Without a kit a run is exactly as it always was.
+  const ITEMS = { pawn: { cost: 10, mark: 'promote', piece: 'P' }, bishop: { cost: 25, mark: 'bishop', piece: 'B' }, knight: { cost: 25, mark: 'fork', piece: 'N' }, habit: { cost: 20, mark: 'plain' }, band: { cost: 30, mark: 'trade' } };
+  const MARKS = { promote: 1, bishop: 3, fork: 3, plain: 1, trade: 5 }, EXTRA = 2, TIMBER = { place: 1, game: 3, clear: 5, mark: 3, sound: 1 };
+
   // random numbers live in the run, so a reloaded page continues with the same ones
   function rnd(run) { const r = E.rng(run.rng)(); run.rng = (run.rng * 1664525 + 1013904223) >>> 0; return r; }
   const int = (run, n) => Math.floor(rnd(run) * n);
@@ -22,13 +27,18 @@
   function newRun(o) {
     const run = { n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, rng: (o.seed ^ 0x9E3779B9) >>> 0, area: o.area || 1, stop: 0, at: null, path: [], map: null, phase: 'map', army: [], nextId: 1, habits: [], fight: null, puzzle: null, reward: null,
       seenPuzzles: (o.seenPuzzles || []).slice(), log: { rules: 3, area: o.area || 1, n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, from: o.from || '', start: o.now || 0, stops: [] } };
+    if ((o.kit || []).includes('band')) run.brass = true;      // every piece of this run starts at strength 2
     for (const t of run.road === 1 ? ['R', 'P', 'P'] : ['R']) addPiece(run, t);
     if (run.road === 1) run.habits.push('takeback');
+    const kit = o.kit || []; let extra = 0;
+    for (const k of kit) { const I = ITEMS[k]; if (I && I.piece && extra < EXTRA && addPiece(run, I.piece)) extra++; }
+    if (kit.includes('habit')) run.habits.push('danger');
+    if (kit.length) run.log.kit = kit.slice();
     run.map = makeMap(run); return run;
   }
   const cap = t => t === 'P' ? 8 : t === 'Q' ? 1 : 2;
   const canAdd = (run, t) => run.army.length < 12 && run.army.filter(p => p.t === t).length < cap(t);
-  function addPiece(run, t) { if (!canAdd(run, t)) return null; const p = { id: run.nextId++, t, s: 1 }; run.army.push(p); return p; }
+  function addPiece(run, t) { if (!canAdd(run, t)) return null; const p = { id: run.nextId++, t, s: run.brass ? 2 : 1 }; run.army.push(p); return p; }
   const canGrow = run => run.army.filter(p => p.s < MAX_STRENGTH);
   const grow = p => { if (p.s >= MAX_STRENGTH) return false; p.s++; return true; };
 
@@ -104,7 +114,7 @@
     run.notes = null;
     const info = stopInfo(run), s = setup(run, info.enemy), again = run.log.stops.filter(x => x.stop === run.stop).length;
     run.phase = 'fight';
-    run.fight = { start: s.fen, fen: s.fen, ids: s.ids, prom: {}, lost: [], caps: [0], mv: 0, line: [], reps: { [E.key(E.fromFen(s.fen))]: 1 }, limit: info.limit, takeback: run.habits.includes('takeback') ? 1 : 0, prev: null, over: null, last: null, t: now || 0 };
+    run.fight = { start: s.fen, fen: s.fen, ids: s.ids, prom: {}, lost: [], caps: [0], mv: 0, line: [], reps: { [E.key(E.fromFen(s.fen))]: 1 }, limit: info.limit, takeback: run.habits.includes('takeback') ? 1 : 0, prev: null, over: null, last: null, tally: { promote: 0, fork: 0, bishop: 0 }, aid: false, t: now || 0 };
     run.log.stops.push({ stop: run.stop, kind: info.kind, enc: info.enc, try: again + 1, army: run.army.map(p => p.t + p.s).join(' '), habits: run.habits.join(' '), fen: s.fen, moves: [], secs: [], res: '' });
   }
   const pos = run => E.fromFen(run.fight.fen);
@@ -114,7 +124,7 @@
   function move(run, u, now) {
     const F = run.fight, p = E.fromFen(F.fen), m = E.parse(p, u); if (!m || F.over) return null;
     const mine = p.stm > 0, f = from(m), t = to(m), fl = flag(m), L = curLog(run);
-    if (mine) { F.prev = JSON.stringify({ fen: F.fen, ids: F.ids, prom: F.prom, lost: F.lost, caps: F.caps, mv: F.mv, line: F.line, reps: F.reps, last: F.last }); L.secs.push(Math.max(0, Math.round(((now || 0) - F.t) / 1000))); }
+    if (mine) { F.prev = JSON.stringify({ fen: F.fen, ids: F.ids, prom: F.prom, lost: F.lost, caps: F.caps, mv: F.mv, line: F.line, reps: F.reps, last: F.last, tally: F.tally }); L.secs.push(Math.max(0, Math.round(((now || 0) - F.t) / 1000))); }
     const ev = { u, mine, from: f, to: t, piece: LET[Math.abs(p.b[f])], cap: null, castle: null, ep: fl === E.FLAG_EP, promo: promo(m) ? LET[promo(m)] : null, check: false, fair: null, over: null };
     const cs = ev.ep ? t - 8 * p.stm : t, cv = p.b[cs];
     if (fl === E.FLAG_CASTLE) ev.castle = t > f ? { from: t + 1, to: t - 1 } : { from: t - 2, to: t + 1 };
@@ -127,6 +137,10 @@
     if (cv) delete F.ids[cs];
     if (mine) { const id = F.ids[f]; delete F.ids[f]; if (id) { F.ids[t] = id; if (promo(m)) F.prom[id] = LET[promo(m)]; } if (ev.castle) { const r = F.ids[ev.castle.from]; delete F.ids[ev.castle.from]; if (r) F.ids[ev.castle.to] = r; } }
     E.make(p, m); F.fen = E.toFen(p); F.line.push(u); F.last = [f, t]; F.t = now || 0; L.moves.push(u);
+    if (mine && F.tally) {
+      const T = F.tally; if (ev.promo) T.promote++; if (ev.cap && ev.piece === 'B') T.bishop++;
+      if (ev.piece === 'N' && forks(p, t)) { T.fork++; ev.fork = true; }
+    }
     const k = E.key(p); F.reps[k] = (F.reps[k] || 0) + 1;
     ev.check = E.inCheck(p, p.stm);
     let o = E.result(p);
@@ -135,26 +149,36 @@
     if (o) { F.over = o; ev.over = o; settle(run, now); }
     return ev;
   }
+  // A knight fork: from here the knight attacks two or more of king, queen, rook or an unguarded bishop or knight, and cannot simply be taken.
+  function forks(p, s) {
+    if (E.moves(p, true).some(m => to(m) === s)) return false; let n = 0;
+    for (const [x, y] of [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]]) { const f = (s & 7) + x, r = (s >> 3) + y; if (f < 0 || f > 7 || r < 0 || r > 7) continue; const q = r * 8 + f, v = -p.b[q]; if (v === 6 || v === 5 || v === 4 || ((v === 2 || v === 3) && !E.attackers(p, q, -1).length)) n++; }
+    return n > 1;
+  }
   function takeBack(run) {
     const F = run.fight; if (!canTakeBack(run)) return false;
-    Object.assign(F, JSON.parse(F.prev)); F.prev = null; F.takeback--; curLog(run).moves.push('back'); return true;
+    Object.assign(F, JSON.parse(F.prev)); F.prev = null; F.takeback--; F.aid = true; curLog(run).moves.push('back'); return true;
   }
   const canTakeBack = run => { const F = run.fight; return !!(F && F.takeback > 0 && F.prev && !F.over && pos(run).stm > 0); };
 
   // After a fight: strength lost, fair trades, promoted pawns.
   function settle(run, now) {
-    const F = run.fight, L = curLog(run), mate = F.over.r === 'W' && F.over.how === 'mate', notes = [];
+    const F = run.fight, L = curLog(run), mate = F.over.r === 'W' && F.over.how === 'mate', notes = []; let trades = 0;
     for (const l of F.lost) {
       const p = run.army.find(x => x.id === l.id); if (!p) continue;
       const traded = F.caps[l.mv] >= l.v || F.caps[l.mv + 1] >= l.v, won = mate && l.mv >= F.mv - 3;
-      if (traded || won) { notes.push({ k: traded ? 'fair' : 'won', id: p.id, t: p.t }); continue; }
+      if (traded) trades++; if (traded || won) { notes.push({ k: traded ? 'fair' : 'won', id: p.id, t: p.t }); continue; }
       p.s--; notes.push(p.s > 0 ? { k: 'weaker', id: p.id, t: p.t, left: p.s } : { k: 'gone', id: p.id, t: p.t });
     }
     for (const id in F.prom) { const p = run.army.find(x => x.id === +id); if (p && !F.lost.some(l => l.id === p.id)) notes.push({ k: grow(p) ? 'promotedBack' : 'promotedFull', id: p.id, t: 'P', left: p.s }); }
     run.army = run.army.filter(p => p.s > 0);
     F.notes = notes; Object.assign(L, { res: F.over.r, how: F.over.how, mv: F.mv, lost: F.lost.length, weaker: notes.filter(n => n.k === 'weaker').length, gone: notes.filter(n => n.k === 'gone').length });
+    if (F.over.r === 'W' && F.tally) L.marks = { promote: F.tally.promote, fork: F.tally.fork, bishop: F.tally.bishop ? 1 : 0, trade: trades, plain: F.aid ? 0 : 1 };
     if (F.over.r === 'L') end(run, 'lost', now);
   }
+  // What a run has earned so far, read from its log: 1 timber a place, 3 more for a dungeon game, 5 more for clearing the dungeon.
+  function timberOf(log) { let t = 0; for (const s of log.stops) if (s.res === 'W') t += TIMBER.place + (s.kind === 'dungeon' ? TIMBER.game : 0); return t + (log.ended === 'cleared' ? TIMBER.clear : 0) + (log.lesson && log.lesson.ok ? TIMBER.sound : 0); }
+  function marksOf(log) { const m = {}; for (const s of log.stops) for (const k in s.marks || {}) m[k] = (m[k] || 0) + s.marks[k]; return m; }
   function end(run, how, now) { run.done = how; run.log.end = now || 0; run.log.ended = how; run.log.at = run.stop; }
 
   // Leave a finished fight: on to the reward, the next stop, the boss again, or the end.
@@ -221,5 +245,5 @@
     curLog(run).cost = p.t; nextStop(run); return { passed: false, t: p.t, left: p.s, gone };
   }
 
-  root.WP_GAME = { AREAS, PAY, HABITS, MAX_STRENGTH, newRun, setup, fairStart, startFight, startPuzzle, move, takeBack, canTakeBack, leaveFight, offer, growPiece, takeReward, addPiece, canAdd, canGrow, grow, puzzleNow, tryPuzzle, nextPuzzle, leavePuzzle, makeMap, placeAt, rowsOf, gamesOf, options, go, infoOf, inDungeon, gameNo, stopInfo, skillOf, pos, end, rnd, sameAnswer };
+  root.WP_GAME = { ITEMS, MARKS, EXTRA, TIMBER, timberOf, marksOf, AREAS, PAY, HABITS, MAX_STRENGTH, newRun, setup, fairStart, startFight, startPuzzle, move, takeBack, canTakeBack, leaveFight, offer, growPiece, takeReward, addPiece, canAdd, canGrow, grow, puzzleNow, tryPuzzle, nextPuzzle, leavePuzzle, makeMap, placeAt, rowsOf, gamesOf, options, go, infoOf, inDungeon, gameNo, stopInfo, skillOf, pos, end, rnd, sameAnswer };
 })(typeof self !== 'undefined' ? self : globalThis);

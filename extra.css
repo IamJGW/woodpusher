@@ -287,3 +287,11 @@ html,body,#app{height:100%}
 .unit .wp-svg.wp-pips{height:10px;width:30px}.army.big .unit .wp-svg.wp-pips{height:14px;width:42px}
 .fight .army{flex-wrap:nowrap}.fight .army .unit{width:var(--u,38px)}.fight .army .unit .wp-svg{width:calc(var(--u,38px) - 2px);height:min(34px,var(--u,38px))}.fight .army .unit .wp-svg.wp-pips{width:min(30px,calc(var(--u,38px) - 1px));height:10px}
 @media (max-height:800px){.gateview .mini-board{display:none}}
+
+/* round 3: the world, the menu, beginner help */
+.worldmap .share{top:8px;right:8px}
+.menu{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}.menu .btn{min-height:52px;font-size:15px;line-height:1.15;padding:6px 8px;text-align:center}
+.marknews .won{display:flex;align-items:center;gap:12px}.marknews .won+.won{margin-top:8px}.marknews .badge{width:52px;height:52px;flex:none}.marknews p,.sheet .gift{font-size:17px;font-weight:600;line-height:1.35}
+.prologue .links,.quiz .links{justify-content:space-between}
+.quiz.hinted{--board-max:min(100%,calc(100dvh - 312px - var(--safe-t) - var(--safe-b)))}
+@media (max-height:600px){.prologue{--board-max:min(100%,calc(100dvh - 304px))}.quiz.hinted{--board-max:min(100%,calc(100dvh - 306px))}.prologue .say,.quiz .say{font-size:15px;line-height:1.24}.prologue .card.talk,.quiz .card.talk{margin-top:7px;padding:9px 13px}.prologue .foot,.quiz .foot{padding-top:6px}}

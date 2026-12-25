@@ -10,7 +10,7 @@
   const btn = (id, text, cls) => '<button class="btn ' + (cls || '') + '" data-a="' + id + '">' + esc(text) + '</button>';
 
   // ---- state. Everything needed to carry on is in S, saved after every change. ----
-  const fresh = () => ({ v: 2, rev: 0, screen: 'title', prof: { knows: false, pro: 0, proDone: false, test: null, road2: false, road: 1, runs: 0, best: 0, seen: {}, cleared: {}, tint: true, loose: true, puzzles: [] }, run: null, logs: [], opens: [] });
+  const fresh = () => ({ v: 2, rev: 0, screen: 'title', prof: { knows: false, pro: 0, proDone: false, test: null, road2: false, road: 1, runs: 0, best: 0, seen: {}, cleared: {}, tint: true, loose: true, puzzles: [], coach: false, timber: 0, marks: {}, owned: {}, left: {} }, run: null, logs: [], opens: [] });
   let S = fresh(), stamp = 0, touched = false, B = null;       // stamp changes with every screen, so late answers are dropped
   const save = soon => { touched = true; WP_STORE.save(S, soon); };
 
@@ -60,6 +60,7 @@
   function closeSheet() { $$('.scrim,.sheet').forEach(x => x.remove()); sheet.acts = null; }
 
   let acts = {};
+  root.addEventListener('keydown', e => { const g = (e.key === 'Enter' || e.key === ' ') && e.target.closest && e.target.closest('g[data-a]'); if (g) { e.preventDefault(); g.dispatchEvent(new MouseEvent('click', { bubbles: true })); } });
   root.addEventListener('click', e => {
     const b = e.target.closest('[data-a]'); if (!b || !root.contains(b) || b.disabled) return; const id = b.dataset.a;
     if (sheet.acts && now() - sheet.at < 300) return;          // the tap that opened a sheet must not also press it
@@ -68,16 +69,83 @@
     if (id === 'menu') return menu(); if (acts[id]) acts[id](b);
   });
 
-  // ================= front page =================
-  function title() {
-    S.screen = 'title'; const p = S.prof, first = !p.runs && !p.proDone && !p.knows, on = S.run && !S.run.done;
-    const stats = p.runs ? '<div class="stats"><span class="label">' + esc(fill(U.runNo, { n: p.runs })) + '</span>' + (p.best ? '<span class="label">' + esc(p.cleared[1] ? U.clearedTitle : fill(U.best, { place: placeText(1, p.best) })) + '</span>' : '') + '</div>' : '';
-    show('title', '<claude-share class="share"></claude-share><div class="heroart">' + A.hero + '</div><div class="head"><h1 class="wordmark">' + esc(U.title) + '</h1><p class="tagline">' + esc(p.runs && canInstall() ? U.install : U.tagline) + '</p>' + stats + '</div><div class="foot">' +
-      (on ? btn('go', U.continueRun) : first ? btn('new', p.pro ? U.continueRun : U.newToChess) + btn('know', U.knowChess, 'wood') : btn('start', U.startRun)) +
-      '<div class="links"><button class="link" data-a="rules">' + esc(U.rulesTitle) + '</button><button class="link" data-a="world">' + esc(U.world) + '</button><button class="link" data-a="log">' + esc(U.copyLog) + '</button></div></div>');
-    acts = { world: () => world(), go: resume, new: () => { S.screen = 'prologue'; save(); prologue(); }, know: testIntro, start: () => p.road2 ? pickRoad('title') : begin(p.road, 'title'), rules, log: copyLog };
-    if (p.notice) sheet('<h2>' + esc(U.rulesChangedTitle) + '</h2><p class="sub">' + esc(changed(p.notice)) + '</p><div class="foot flat">' + btn('ok', U.gotIt) + '</div>', { stay: 1, ok: () => { delete p.notice; save(); closeSheet(); } });
+  // ================= the world: the front page, and where every run starts and ends =================
+  const pill = gain => '<span class="timber' + (gain ? ' fx-gain' : '') + '" role="img" aria-label="' + esc(fill(U.timberN, { n: S.prof.timber })) + '">' + WP_WORLD.timber() + '<b>' + S.prof.timber + '</b></span>';
+  function title(aim) {
+    S.screen = 'title'; const p = S.prof, first = !p.runs && !p.proDone && !p.knows, on = S.run && !S.run.done, done = p.cleared[1], news = p.news; let pick = null;
+    const at = { workshop: 'open', yard: 'open', area1: done ? 'cleared' : 'open', area2: done ? 'sketch' : 'shut', area3: 'shut', area4: 'shut', area5: 'shut' }, nameOf = id => W.spots[id] && W.spots[id].name ? W.spots[id].name : id === 'area1' || (id === 'area2' && done) ? W.areas[+id[4]].name : '';
+    const spots = Object.keys(at).map(id => ({ id, state: at[id], label: nameOf(id) || W.spots.later.shut, now: (on && id === 'area1') || undefined, beckon: (!on && !first && p.runs < 2 && id === 'area1') || undefined }));
+    const hint = news && news.n != null ? (news.n ? fill(U.runTimber, { n: news.n }) : U.runTimber0) : on ? U.worldTap : first ? U.goalShort : !p.runs && p.coach ? U.nextGoalNew : p.runs ? U.goalShort : U.worldTap;
+    show('worldview', '<header class="bar"><h1 class="wordmark small">' + esc(U.title) + '</h1>' + pill(news && news.n) + '<button class="iconbtn" data-a="menu">' + esc(U.menu) + '</button></header><p class="maphint">' + esc(hint) + '</p><div class="worldmap">' + WP_WORLD.draw({ spots, timber: p.timber }) + '<claude-share class="share"></claude-share></div><section class="placecard none" aria-live="polite"></section>');
+    const CARD = {
+      area1: () => ['area', fill(U.areaN, { n: 1 }), W.areas[1].name, on ? U.runWaits : done ? W.areas[1].cleared : W.areas[1].line, on ? '' : done ? U.areaCleared : '', on ? U.continueRun : U.areaHere, () => on ? resume() : p.road2 ? pickRoad('world') : begin(p.road, 'world')],
+      area2: () => done ? ['sketch', U.areaSketch, W.areas[2].name, W.areas[2].line, W.areas[2].soon] : ['shut', '', '', W.spots.area2.shut],
+      workshop: () => ['workshop', '', W.spots.workshop.name, W.spots.workshop.line, fill(U.wsTimber, { n: p.timber }), U.enterWorkshop, () => workshop()],
+      yard: () => ['yard', '', W.spots.yard.name, W.spots.yard.line, '', U.enterYard, yard] };
+    function look(id) {
+      const c = (CARD[id] || (() => ['shut', '', '', W.spots.later.shut]))(), el = $('.placecard'); pick = c[6] || null; el.className = 'placecard ' + c[0]; void el.offsetWidth; el.classList.add('fx-card');
+      el.innerHTML = '<div class="what">' + (c[1] || c[2] ? '<p class="kindrow">' + (c[1] ? '<span class="kind">' + esc(c[1]) + '</span>' : '') + '<b class="name">' + esc(c[2]) + '</b></p>' : '') + '<p class="waits">' + esc(c[3]) + '</p>' + (c[4] ? '<p class="pays">' + esc(c[4]) + '</p>' : '') + '</div>' + (c[5] ? '<button class="btn" data-a="enter">' + esc(c[5]) + '</button>' : '');
+      $$('.spot').forEach(g => g.classList.toggle('aim', g.dataset.id === id));
+    }
+    acts = { spot: b => look(b.dataset.id), enter: () => { if (pick) pick(); } };
+    look(aim || 'area1');
+    if (news) { delete p.news; save(); }
+    if (p.notice) return sheet('<h2>' + esc(U.rulesChangedTitle) + '</h2><p class="sub">' + esc(changed(p.notice)) + '</p><div class="foot flat">' + btn('ok', U.gotIt) + '</div>', { stay: 1, ok: () => { delete p.notice; save(); closeSheet(); } });
+    if (first) return sheet('<div class="card goal"><h2>' + esc(U.goalTitle) + '</h2>' + U.goalLines.map(t => '<p>' + esc(t) + '</p>').join('') + '</div><div class="foot flat">' + btn('ok', U.begin) + '</div>', { stay: 1, ok: howStart });
+    if (news && news.marks && news.marks.length) return sheet('<div class="marknews">' + news.marks.map(k => '<div class="won"><span class="badge">' + WP_WORLD.mark(k, true) + '</span><p>' + esc(fill(U.marksWon, { name: W.marks[k].name, n: G.TIMBER.mark })) + '</p></div>').join('') + '</div><div class="foot flat">' + btn('ok', U.gotIt) + '</div>', { stay: 1, ok: closeSheet });
+    if (p.gift) sheet('<p class="gift">' + esc(fill(U.wsGift, { n: p.gift })) + '</p><div class="foot flat">' + btn('shop', U.enterWorkshop) + btn('ok', U.close, 'quiet') + '</div>', { stay: 1, ok: () => { delete p.gift; save(); closeSheet(); }, shop: () => { delete p.gift; save(); workshop(); } });
   }
+  function howStart() { sheet('<h2>' + esc(U.howStart) + '</h2><div class="foot flat">' + btn('new', U.newToChess) + btn('know', U.knowChess, 'quiet') + '</div>', { stay: 1, new: learn, know: () => { S.prof.coach = false; testIntro(); } }); }
+  function learn() { const p = S.prof; p.coach = true; p.test = null; p.pro = p.proDone ? 0 : p.pro; S.screen = 'prologue'; save(); prologue(); }
+
+  // ================= the workshop: timber buys a better start, and each thing needs its Mark =================
+  const pieceItems = p => Object.keys(G.ITEMS).filter(k => G.ITEMS[k].piece && p.owned[k] && !p.left[k]);
+  const kitOf = p => Object.keys(G.ITEMS).filter(k => p.owned[k] && !p.left[k]);
+  function workshop(word) {
+    S.screen = 'title'; const p = S.prof;
+    const ware = k => {
+      const I = G.ITEMS[k], m = I.mark, n = Math.min(p.marks[m] || 0, G.MARKS[m]), won = n >= G.MARKS[m], own = p.owned[k], rich = p.timber >= I.cost, cls = own ? (p.left[k] ? 'off' : 'owned') : won && rich ? 'ready' : 'short';
+      const label = own ? (p.left[k] ? U.wsLeft : U.wsTaken) : won && !rich ? fill(U.wsShort, { n: I.cost - p.timber }) : fill(U.wsBuy, { n: I.cost });
+      return '<article class="ware ' + cls + '"><span class="art">' + WP_WORLD.item(k) + '</span><div class="body"><h3>' + esc(W.items[k].name) + '</h3><p class="sub">' + esc(W.items[k].line) + '</p><div class="need"><span class="badge">' + WP_WORLD.mark(m, won) + '</span><span class="txt">' + (won ? esc(W.marks[m].name + ': ' + U.wsWon) : '<b>' + esc(W.marks[m].name) + '.</b> ' + esc(W.marks[m].line)) + '</span><span class="prog">' + esc(fill(U.wsProgress, { i: n, n: G.MARKS[m] })) + '</span></div></div><button class="btn small" data-a="ware" data-k="' + k + '"' + (own ? ' aria-pressed="' + !p.left[k] + '"' : won && rich ? '' : ' aria-disabled="true"') + '>' + esc(label) + '</button></article>';
+    };
+    const y = $('.shelf') ? $('.shelf').scrollTop : 0;
+    show('workshop', '<header class="bar"><span class="h3">' + esc(W.spots.workshop.name) + '</span>' + pill() + '<button class="iconbtn" data-a="back">' + esc(U.back) + '</button></header><div class="scene">' + WP_WORLD.scene('workshop') + '</div><div class="pad head"><p class="sub" aria-live="polite">' + esc(word || U.wsLine) + '</p></div><div class="shelf">' + Object.keys(G.ITEMS).map(ware).join('') + '<p class="limit">' + esc(U.wsLimit) + '</p></div>'); $('.shelf').scrollTop = y;
+    acts = { back: () => title('workshop'), ware: b => {
+      const k = b.dataset.k, I = G.ITEMS[k], full = I.piece && pieceItems(p).length >= G.EXTRA; let say = null;
+      if (p.owned[k]) { if (p.left[k]) { if (full) say = U.wsLimit; else delete p.left[k]; } else p.left[k] = 1; }
+      else { const m = W.marks[I.mark]; if ((p.marks[I.mark] || 0) < G.MARKS[I.mark]) return workshop(U.wsNeeds + ': ' + m.name + '. ' + m.line); if (p.timber < I.cost) return workshop(fill(U.wsShort, { n: I.cost - p.timber }) + '.'); p.timber -= I.cost; p.owned[k] = now(); say = fill(U.wsBought, { name: W.items[k].name }); if (full) { p.left[k] = 1; say = U.wsLimit; } }
+      save(true); workshop(say); } };
+  }
+  // Timber and Marks from the run on screen, paid once. A sound move found in the lesson after a loss adds to it later.
+  function bank() {
+    const r = S.run, p = S.prof; if (!r || !r.done) return; const n = G.timberOf(r.log), more = n - (r.paid || 0), won = [];
+    if (!r.marked) { r.marked = true; const m = G.marksOf(r.log); for (const k in m) { const was = p.marks[k] || 0; p.marks[k] = was + m[k]; if (was < G.MARKS[k] && p.marks[k] >= G.MARKS[k]) { won.push(k); p.timber += G.TIMBER.mark; } } }
+    r.paid = n; p.timber += more; r.log.timber = n; const o = p.news || { marks: [] }; p.news = { n, marks: o.marks.concat(won) };
+  }
+
+  // ================= the practice yard: lessons, how the pieces move, words =================
+  const YARD = [['lessons', 'K', 'yardLessons', 'yardLessonsLine'], ['moves', 'N', 'yardMoves', 'yardMovesLine'], ['boards', 'B', 'yardBoards', 'yardBoardsLine'], ['words', 'R', 'yardWords', 'yardWordsLine']];
+  function yard() {
+    S.screen = 'title';
+    show('yard', '<header class="bar"><span class="h3">' + esc(W.spots.yard.name) + '</span><button class="iconbtn" data-a="back">' + esc(U.back) + '</button></header><div class="scene">' + WP_WORLD.scene('yard') + '</div><div class="pad head"><p class="sub">' + esc(U.yardLine) + '</p></div><div class="yardlist">' + YARD.map(y => '<button class="pick slim" data-a="' + y[0] + '"><span class="art">' + A.piece(y[1], 'w') + '</span><span><span class="h3">' + esc(U[y[2]]) + '</span><p class="sub">' + esc(U[y[3]]) + '</p></span></button>').join('') + '</div>');
+    acts = { back: () => title('yard'), lessons: () => { S.prof.pro = 0; S.prof.back = false; S.screen = 'prologue'; save(); prologue(); }, moves: movesSheet, words: wordsSheet, boards: () => meet(['N', 'B'], yard) };
+  }
+  // six small boards, one for each piece. Squares it can go to are dotted, squares a pawn can only take on are ringed.
+  const LINES = { R: [[1, 0], [-1, 0], [0, 1], [0, -1]], B: [[1, 1], [1, -1], [-1, 1], [-1, -1]] }; LINES.Q = LINES.R.concat(LINES.B);
+  function movesSheet() {
+    const on = (x, y) => x >= 0 && x < 8 && y >= 0 && y < 8, sq = (x, y) => 'abcdefgh'[x] + (y + 1);
+    const card = t => {
+      const marks = [], add = (x, y, kind) => { if (on(x, y)) marks.push({ sq: sq(x, y), kind: kind || 'dot' }); }; let fen = '8/8/8/8/3' + t + '4/8/8/8 w - - 0 1';
+      if (t === 'P') { fen = '8/8/8/8/8/8/3P4/8 w - - 0 1'; add(3, 2); add(3, 3); add(2, 2, 'target'); add(4, 2, 'target'); }
+      else if (t === 'N') for (const [x, y] of [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]]) add(3 + x, 3 + y);
+      else for (const [x, y] of LINES[t === 'K' ? 'Q' : t]) for (let n = 1; n < (t === 'K' ? 2 : 8); n++) add(3 + x * n, 3 + y * n);
+      return { t, fen, marks, arrows: [] };
+    }, all = [...'RBNQKP'].map(card);
+    sheet('<h2>' + esc(U.yardMoves) + '</h2><div class="moves">' + all.map(c => '<figure><div class="mini-board" data-t="' + c.t + '"></div><figcaption><b>' + esc(cap(name(c.t))) + '</b> <span>' + esc(W.pieceHint[c.t]) + '</span></figcaption></figure>').join('') + '</div><div class="foot flat">' + btn('shut', U.gotIt) + '</div>', {});
+    all.forEach(c => mini($('.sheet .mini-board[data-t="' + c.t + '"]'), c));
+  }
+  function wordsSheet() { sheet('<h2>' + esc(U.yardWords) + '</h2><dl class="words">' + W.glossary.map(g => '<dt>' + esc(cap(g[0])) + '</dt><dd>' + esc(g[1]) + '</dd>').join('') + '</dl><div class="foot flat">' + btn('shut', U.gotIt) + '</div>', {}); }
+
   const changed = n => U.rulesChanged.split(/(?<=\.) /).filter(s => (n.closed || !/unfinished/.test(s)) && (n.road2 || !/player's set/.test(s))).join(' ');
   const canInstall = () => { try { return window.self === window.top && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches && /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document; } catch (e) { return false; } };
   function pickRoad(from) {
@@ -85,12 +153,12 @@
   }
   function begin(r, from) {
     fileRun(); const p = S.prof, last = S.run && S.run.log.end; p.runs++; p.road = r;
-    S.run = G.newRun({ n: p.runs, road: r, seed: (Math.random() * 4294967296) >>> 0, seenPuzzles: p.puzzles, from, now: now() });
+    S.run = G.newRun({ n: p.runs, road: r, seed: (Math.random() * 4294967296) >>> 0, seenPuzzles: p.puzzles, kit: kitOf(p), from, now: now() }); if (p.coach) S.run.log.coach = 1;
     if (last) S.run.log.gap = Math.round((now() - last) / 1000);  // seconds between the last run's end and this start
     S.screen = 'run';
     save(); resume();
   }
-  function fileRun() { if (S.run && !S.run.filed) { if (!S.run.done) G.end(S.run, 'left', now()); S.run.filed = true; S.logs.push(S.run.log); if (S.logs.length > 200) S.logs.shift(); WP_STORE.saveLog(S.run.log); } }
+  function fileRun() { if (S.run && !S.run.filed) { if (!S.run.done) G.end(S.run, 'left', now()); bank(); S.run.filed = true; S.logs.push(S.run.log); if (S.logs.length > 200) S.logs.shift(); WP_STORE.saveLog(S.run.log); } }
 
   function resume() {
     const r = S.run; if (!r) return title(); S.screen = 'run'; S.prof.best = Math.max(S.prof.best, r.stop);
@@ -101,9 +169,9 @@
   // ================= menu, rules, log =================
   function menu() {
     const on = S.run && !S.run.done && S.screen === 'run';
-    sheet('<h2>' + esc(U.menu) + '</h2><p class="sub">' + esc(savedLine()) + '</p><div class="foot flat">' + btn('rules', U.rulesTitle, 'quiet') + btn('log', U.copyLog, 'quiet') + (S.screen !== 'prologue' ? btn('pro', U.prologueAgain, 'quiet') : '') + (on ? btn('leave', U.abandon, 'quiet') : '') + btn('home', U.toTitle, 'quiet') + btn('shut', U.close) + '</div>',
-      { rules, log: copyLog, home: () => { S.screen = 'title'; save(); title(); }, pro: () => { S.prof.pro = 0; S.prof.back = S.screen === 'run'; S.screen = 'prologue'; save(); prologue(); },
-        leave: () => sheet('<h2>' + esc(U.abandonSure) + '</h2><div class="foot flat">' + btn('yes', U.abandon) + btn('shut', U.back, 'quiet') + '</div>', { yes: () => { G.end(S.run, 'left', now()); fileRun(); S.run = null; S.screen = 'title'; save(true); title(); } }) });
+    sheet('<h2>' + esc(U.menu) + '</h2><p class="sub">' + esc(canInstall() ? U.install : savedLine()) + '</p><div class="menu">' + btn('moves', U.yardMoves, 'quiet') + btn('words', U.yardWords, 'quiet') + btn('rules', U.rulesTitle, 'quiet') + btn('log', U.copyLog, 'quiet') + (S.screen !== 'prologue' ? btn('pro', U.prologueAgain, 'quiet') : '') + btn('coach', S.prof.coach ? U.coachOn : U.coachOff, 'quiet') + (on ? btn('leave', U.abandon, 'quiet') : '') + (S.screen !== 'title' ? btn('home', U.toWorld, 'quiet') : '') + '</div><div class="foot flat">' + btn('shut', U.close) + '</div>',
+      { rules, moves: movesSheet, words: wordsSheet, coach: () => { S.prof.coach = !S.prof.coach; save(); menu(); }, log: copyLog, home: () => { S.screen = 'title'; save(); title(); }, pro: () => { S.prof.pro = 0; S.prof.back = S.screen === 'run'; S.screen = 'prologue'; save(); prologue(); },
+        leave: () => sheet('<h2>' + esc(U.abandonSure) + '</h2><div class="foot flat">' + btn('yes', U.abandon) + btn('shut', U.back, 'quiet') + '</div>', { yes: () => { G.end(S.run, 'left', now()); fileRun(); S.screen = 'title'; save(true); title(); } }) });
   }
   function rules() { sheet('<h2>' + esc(U.rulesTitle) + '</h2><ul class="rules">' + U.rules.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul><div class="foot flat">' + btn('shut', U.gotIt) + '</div>', {}); }
   function logText() {
@@ -131,7 +199,7 @@
       if (!o.live()) return; const p = o.pos(), c = p.b[s];
       if (when === 'down') { if (c > 0 && s !== sel) pickUp(s); return; }
       if (c > 0) { if (s === was) clear(); return; }
-      if (sel < 0) { if (c < 0) o.say(W.pieceHint[E.LET[-c]], 'turn'); return; } go(sel, s);
+      if (sel < 0) { if (c < 0) { if (o.reach) o.reach(s); else o.say(W.pieceHint[E.LET[-c]], 'turn'); } return; } go(sel, s);
     }
     function drop(a, s) { if (!o.live()) return; if (sel !== a) pickUp(a); if (o.pos().b[s] > 0) return; go(a, s); }
     function go(a, s) {
@@ -147,38 +215,52 @@
   // what a plain move does to the picture, for boards outside a fight
   function eventOf(p, m) { const f = E.from(m), t = E.to(m), ep = E.flag(m) === E.FLAG_EP, cs = ep ? t - 8 * p.stm : t; return { from: f, to: t, mine: p.stm > 0, cap: p.b[cs] && E.flag(m) !== E.FLAG_CASTLE ? { sq: cs, t: E.LET[Math.abs(p.b[cs])] } : null, castle: E.flag(m) === E.FLAG_CASTLE ? (t > f ? { from: t + 1, to: t - 1 } : { from: t - 2, to: t + 1 }) : null, promo: E.promo(m) ? E.LET[E.promo(m)] : null }; }
 
-  // ================= first lessons =================
+  // ================= lessons: the first ones, and a practice board the first time a knight or bishop turns up =================
   function prologue() {
-    S.screen = 'prologue'; const all = W.prologue, i = Math.min(S.prof.pro, all.length - 1), z = all[i]; let p = E.fromFen(z.fen), busy = false, done = false;
-    const tk = show('prologue', '<header class="bar"><span class="label">' + esc(fill(U.prologueN, { i: i + 1, n: all.length })) + '</span><button class="iconbtn" data-a="menu">' + esc(U.menu) + '</button></header><div class="board"></div><div class="card talk"><p class="say" aria-live="polite">' + esc(z.text) + '</p></div><div class="grow"></div><div class="foot">' + btn('next', i < all.length - 1 ? U.next : S.prof.back ? U.continueRun : U.firstFight, 'off') + '<div class="links"><button class="link" data-a="again">' + esc(U.startOver) + '</button><button class="link" data-a="skip">' + esc(U.skip) + '</button></div></div>');
+    S.screen = 'prologue'; const all = W.prologue, i = Math.min(S.prof.pro, all.length - 1), last = i === all.length - 1;
+    const end = () => { S.prof.proDone = true; S.prof.pro = 0; if (S.prof.back && S.run && !S.run.done) { S.prof.back = false; save(); resume(); } else { S.prof.back = false; S.screen = 'title'; save(); title(); } };
+    lessonBoard(all[i], { head: fill(U.prologueN, { i: i + 1, n: all.length }), next: last ? S.prof.back ? U.continueRun : U.firstFight : U.next, again: prologue, skip: end, go: () => { if (!last) { S.prof.pro = i + 1; save(); prologue(); } else end(); } });
+  }
+  // A board for each kind of piece not met yet, then on to what was asked for.
+  function meet(kinds, then) {
+    if (!kinds.length) return then(); const t = kinds[0], on = () => { S.prof.seen['meet:' + t] = 1; save(); meet(kinds.slice(1), then); };
+    lessonBoard(W.meet[t], { head: U.meetTitle[t], next: U.next, again: () => meet(kinds, then), skip: on, go: on });
+  }
+  const unmet = text => S.prof.coach ? ['N', 'B'].filter(t => text.toUpperCase().includes(t) && !S.prof.seen['meet:' + t]) : [];
+  function lessonBoard(z, o) {
+    let p = E.fromFen(z.fen), busy = false, done = false;
+    const tk = show('prologue', '<header class="bar"><span class="label">' + esc(o.head) + '</span><button class="iconbtn" data-a="menu">' + esc(U.menu) + '</button></header><div class="board"></div><div class="card talk"><p class="say" aria-live="polite">' + esc(z.text) + '</p></div><div class="grow"></div><div class="foot">' + btn('next', o.next, 'off') + '<div class="links"><button class="link" data-a="again">' + esc(U.startOver) + '</button><button class="link" data-a="skip">' + esc(U.skip) + '</button></div></div>');
     const g = z.goal, goalSq = g.type === 'reach' ? E.sqNum(g.sq) : -1, talk = (t, k) => { const s = $('.say'); s.textContent = t; s.className = 'say ' + (k || ''); };
     const legal = () => E.moves(p).filter(m => Math.abs(p.b[E.to(m)]) !== E.K);
     const base = () => { const m = {}; if (goalSq >= 0 && !done) { m.goal = [goalSq]; if (p.b[goalSq]) m.has = [goalSq]; } const c = E.inCheck(p, 1) ? p.wk : E.inCheck(p, -1) ? p.bk : -1; if (c >= 0) m.check = [c]; return m; };
     const h = handle($('.board'), { pos: () => p, live: () => !busy && !done, base, legal, hints: false, say: t => talk(t, 'warn'), idle: () => talk(z.text), move: async u => {
       busy = true; const m = legal().find(x => E.uci(x) === u), before = p, q = E.after(p, m), ev = eventOf(p, m); q.stm = 1; q.ep = -1; p = q; talk(z.text); await h.b.play(ev, p); if (tk !== stamp) return;
       const chk = E.inCheck(p, -1); let ok = false; const bl = E.clone(p); bl.stm = -1;
-      if (g.type === 'reach') ok = p.b[goalSq] === E.LET.indexOf(g.piece); else if (g.type === 'captureAll') ok = E.army(p, -1) === 0; else if (g.type === 'check') ok = chk; else if (g.type === 'escape') ok = !E.inCheck(p, 1); else ok = chk && !E.moves(bl).length;
-      if (ok) { done = true; h.paint(); if (g.type === 'mate') h.b.fx(p.bk, 'fx-topple'); talk(z.done, 'good'); const b = $('[data-a=next]'); b.classList.remove('off'); b.classList.add('fx-beckon'); if (i === all.length - 1) { S.prof.proDone = true; save(); } return; }
+      if (g.type === 'reach') ok = p.b[goalSq] === E.LET.indexOf(g.piece); else if (g.type === 'captureAll') ok = E.army(p, -1) === 0; else if (g.type === 'check') ok = chk; else if (g.type === 'escape') ok = !E.inCheck(p, 1); else if (g.type === 'free') ok = !!ev.cap && ev.cap.sq === E.sqNum(g.sq); else ok = chk && !E.moves(bl).length;
+      if (ok) { done = true; h.paint(); if (g.type === 'mate') h.b.fx(p.bk, 'fx-topple'); talk(z.done, 'good'); const b = $('[data-a=next]'); b.classList.remove('off'); b.classList.add('fx-beckon'); return; }
       if (g.type === 'mate') { h.paint(); await wait(500); if (tk !== stamp) return; p = before; h.b.set(p); talk(U.notYet, 'warn'); }
+      else if (g.type === 'free' && ev.cap) {                 // they take back, so the price is seen and not only told
+        const re = E.moves(bl, true).find(x => E.to(x) === ev.to); await wait(350); if (tk !== stamp) return; if (re) { await h.b.play(eventOf(bl, re), E.after(bl, re)); if (tk !== stamp) return; }
+        await wait(500); if (tk !== stamp) return; p = before; h.b.set(p); talk(z.wrong, 'warn');
+      }
       busy = false; h.paint();
     } });
     h.b.set(p); h.paint();
-    const end = () => { S.prof.proDone = true; if (S.prof.back && S.run) { S.prof.back = false; save(); resume(); } else begin(1, 'prologue'); };
-    acts = { next: () => { if (i < all.length - 1) { S.prof.pro = i + 1; save(); prologue(); } else end(); }, again: prologue, skip: end };
+    acts = { next: () => { if (done) o.go(); }, again: o.again, skip: o.skip };
   }
 
   // ================= five boards for people who know the moves =================
   function testIntro() {
-    show('title', '<div class="heroart">' + A.hero + '</div><div class="head"><h2>' + esc(U.startPlayer) + '</h2><p class="tagline">' + esc(U.testIntro) + '</p></div><div class="foot">' + btn('go', U.testStart) + btn('road1', U.startLearner, 'wood') + '<div class="links"><button class="link" data-a="back">' + esc(U.back) + '</button></div></div>');
-    acts = { go: () => { S.prof.test = { i: 0, ok: [] }; S.screen = 'test'; save(); test(); }, road1: () => { S.prof.knows = true; begin(1, 'title'); }, back: title };
+    show('title', '<div class="heroart">' + A.hero + '</div><div class="head"><h2>' + esc(U.startPlayer) + '</h2><p class="tagline">' + esc(U.testIntro) + '</p></div><div class="foot">' + btn('go', U.testStart) + btn('road1', U.startLearner, 'wood') + '<div class="links"><button class="link" data-a="back">' + esc(U.back) + '</button><button class="link" data-a="lessons">' + esc(U.askLessons) + '</button></div></div>');
+    acts = { go: () => { S.prof.test = { i: 0, ok: [] }; S.screen = 'test'; save(); test(); }, road1: () => { S.prof.knows = true; begin(1, 'title'); }, back: () => title(), lessons: learn };
   }
   function test() {
     S.screen = 'test'; const T = S.prof.test, all = WP_PUZZLES.placement;
     if (!T) return title();
     if (T.i >= all.length) {
       const n = T.ok.filter(Boolean).length, pass = n >= 4; S.prof.knows = true; if (pass) S.prof.road2 = true; S.prof.testDone = { n, moves: T.moves }; save();
-      show('title', '<div class="heroart">' + A.hero + '</div><div class="head"><h2>' + esc(pass ? U.startPlayer : U.startLearner) + '</h2><p class="tagline">' + esc(fill(pass ? U.testPass : U.testFail, { n })) + '</p></div><div class="foot">' + btn('go', U.startRun) + '</div>');
-      acts = { go: () => { S.prof.test = null; begin(pass ? 2 : 1, 'test'); } }; return;
+      show('title', '<div class="heroart">' + A.hero + '</div><div class="head"><h2>' + esc(pass ? U.startPlayer : U.startLearner) + '</h2><p class="tagline">' + esc(fill(pass ? U.testPass : U.testFail, { n })) + '</p></div><div class="foot">' + btn('go', U.startRun) + '<div class="links">' + (pass ? '' : '<button class="link" data-a="lessons">' + esc(U.askLessons) + '</button>') + '<button class="link" data-a="home">' + esc(U.toWorld) + '</button></div></div>');
+      acts = { go: () => { S.prof.test = null; begin(pass ? 2 : 1, 'test'); }, lessons: learn, home: () => { S.prof.test = null; S.prof.road = pass ? 2 : 1; S.screen = 'title'; save(); title(); } }; return;
     }
     quiz(all[T.i], { head: fill(U.testN, { i: T.i + 1 }), tries: 1, answer: (u, ok) => { T.ok.push(ok); (T.moves = T.moves || []).push(all[T.i].id + ':' + u); T.shown = true; save(); }, next: () => { T.i++; T.shown = false; save(); test(); }, shown: T.shown, right: T.ok[T.i] });
   }
@@ -186,12 +268,12 @@
   // one puzzle board, for the test and for stop 2
   function quiz(z, o) {
     const p0 = E.fromFen(z.fen), sol = E.parse(p0, z.solution), end = E.after(p0, sol); let p = p0, busy = false, shut = !!o.shown;
-    const tk = show('quiz', (o.bar || '<header class="bar"><span class="label">' + esc(o.head) + '</span><button class="iconbtn" data-a="menu">' + esc(U.menu) + '</button></header>') + '<div class="board"></div><div class="card talk"><p class="lead">' + esc(o.head) + '</p><p class="say" aria-live="polite"></p></div><div class="grow"></div><div class="foot">' + btn('next', U.next, 'off') + '</div>');
+    const tk = show('quiz' + (o.hint ? ' hinted' : ''), (o.bar || '<header class="bar"><span class="label">' + esc(o.head) + '</span><button class="iconbtn" data-a="menu">' + esc(U.menu) + '</button></header>') + '<div class="board"></div><div class="card talk"><p class="lead">' + esc(o.head) + '</p><p class="say" aria-live="polite"></p></div><div class="grow"></div><div class="foot">' + btn('next', U.next, 'off') + (o.hint ? '<div class="links"><button class="link" data-a="hint">' + esc(U.hint) + '</button></div>' : '') + '</div>');
     const talk = (lead, t, k) => { $('.lead').textContent = lead; const s = $('.say'); s.textContent = t; s.className = 'say ' + (k || ''); };
     const ask = () => o.used ? talk(U.puzzleWrongFirst, z.nudge) : talk(o.head, z.ask);
     const base = () => { const m = {}, c = E.inCheck(p, 1) ? p.wk : E.inCheck(p, -1) ? p.bk : -1; if (c >= 0) m.check = [c]; if (p === end) m.last = [E.from(sol), E.to(sol)]; return m; };
-    const finish = right => { shut = true; p = end; talk(right ? U.puzzleRight : o.tries === 1 ? U.testWrong : U.puzzleWrongSecond, z.why, right ? 'good' : 'warn'); h.paint(); if (!E.moves(end).length && E.inCheck(end, -1)) h.b.fx(end.bk, 'fx-topple'); $('[data-a=next]').classList.remove('off'); };
-    const h = handle($('.board'), { pos: () => p, live: () => !busy && !shut, base, hints: false, say: t => talk(o.head, t, 'warn'), idle: ask, move: async u => {
+    const finish = right => { shut = true; const l = $('[data-a=hint]'); if (l) l.remove(); p = end; talk(right ? U.puzzleRight : o.tries === 1 ? U.testWrong : U.puzzleWrongSecond, z.why, right ? 'good' : 'warn'); h.paint(); if (!E.moves(end).length && E.inCheck(end, -1)) h.b.fx(end.bk, 'fx-topple'); $('[data-a=next]').classList.remove('off'); };
+    const h = handle($('.board'), { pos: () => p, live: () => !busy && !shut, base, hints: !!o.hint, say: (t, k) => talk(o.head, t, k === 'warn' ? k : ''), idle: ask, move: async u => {
       busy = true; const m = E.parse(p, u), right = G.sameAnswer(u, z.solution), q = E.after(p, m); o.answer(u, right);
       await h.b.play(eventOf(p, m), q); if (tk !== stamp) return;
       if (right) { busy = false; return finish(true); }
@@ -200,13 +282,13 @@
       talk(o.tries === 1 ? U.testWrong : U.puzzleWrongSecond, ''); h.paint(); await wait(450); if (tk !== stamp) return; await h.b.play(eventOf(p0, sol), end); if (tk !== stamp) return; busy = false; finish(false);
     } });
     h.b.set(shut ? end : p0); if (shut) finish(o.right); else { ask(); h.paint(); }
-    acts = { next: o.next };
+    acts = { next: o.next, hint: () => { if (!busy && !shut) { h.clear(true); talk(o.head, z.nudge); if (o.onHint) o.onHint(); } } };
   }
 
   // ================= the map =================
   function map() {
     const r = S.run, area = W.areas[r.area], opts = G.options(r), first = !r.stop; let pick = -1;
-    show('mapview', bar() + '<p class="maphint">' + esc(first ? U.mapHintFirst : opts[0].kind === 'dungeon' ? U.mapHintKeep : U.mapHint) + '</p><div class="map">' + WP_MAP.draw(modelOf(r)) + '</div><section class="placecard none" aria-live="polite"></section>');
+    show('mapview', bar() + '<p class="maphint">' + esc(first ? S.prof.coach && S.prof.runs < 4 ? U.mapHintNew : U.mapHintFirst : opts[0].kind === 'dungeon' ? U.mapHintKeep : U.mapHint) + '</p><div class="map">' + WP_MAP.draw(modelOf(r)) + '</div><section class="placecard none" aria-live="polite"></section>');
     const card = (cls, html, go) => { const c = $('.placecard'); c.className = 'placecard ' + cls; void c.offsetWidth; c.classList.add('fx-card'); c.innerHTML = '<div class="what">' + html + '</div>' + (go ? '<button class="btn" data-a="walk">' + esc(U.walkHere) + '</button>' : ''); };
     const lineOf = p => { const i = G.infoOf(r, p); return p.kind === 'dungeon' ? fill(U.dungeonWaits, { n: cap(NUM[G.gamesOf(r)]) }) : fill(W.places[i.enc].line, { list: i.enemy ? listOf(i.enemy) : '' }); };
     const nameOf = p => p.kind === 'dungeon' ? area.dungeon : W.places[G.infoOf(r, p).enc].name, tok = k => k === 'dungeon' ? 'keep' : k;
@@ -221,13 +303,16 @@
     const news = (r.costNote ? [r.costNote] : []).concat(r.notes ? (r.notesFrom === 'D' ? [U.drawPass] : []).concat(r.notes.map(noteText)) : []);
     if (first || opts[0].kind !== 'dungeon') card('none', '<b class="name">' + esc(area.name) + '</b><p class="waits">' + esc(first ? area.intro : area.line) + '</p>'); else look(0);
     if (news.length) sheet('<div class="news">' + news.map(t => '<p>' + esc(t) + '</p>').join('') + '</div><div class="foot flat">' + btn('ok', U.gotIt) + '</div>', { stay: 1, ok: () => { r.notes = null; r.costNote = null; save(); closeSheet(); } });
+    else if (S.prof.coach && once('howRun')) { save(); sheet('<div class="card goal"><h2>' + esc(U.howRunTitle) + '</h2>' + U.howRun.map(t => '<p>' + esc(t) + '</p>').join('') + '</div><div class="foot flat">' + btn('shut', U.gotIt) + '</div>', {}); }
   }
   const cap = t => t[0].toUpperCase() + t.slice(1);
   // Arriving at a place. Its teaching card shows the first time that idea comes up; after that you go straight to the board.
   function enter() {
     const r = S.run; if (G.inDungeon(r)) return resume(); const key = W.ideaOf[G.stopInfo(r).enc]; if (S.prof.seen['idea:' + key]) return start(); resume();
   }
-  function start() { const r = S.run; r.costNote = null; if (G.stopInfo(r).kind === 'puzzle') { G.startPuzzle(r, now()); S.prof.puzzles = r.seenPuzzles; } else G.startFight(r, now()); S.prof.seen['idea:' + W.ideaOf[G.stopInfo(r).enc]] = 1; save(); resume(); }
+  function start() {
+    const r = S.run, i = G.stopInfo(r), kinds = i.kind === 'puzzle' ? [] : unmet(i.enemy + r.army.map(p => p.t).join('')); if (kinds.length) return meet(kinds, start);
+    r.costNote = null; if (G.stopInfo(r).kind === 'puzzle') { G.startPuzzle(r, now()); S.prof.puzzles = r.seenPuzzles; } else G.startFight(r, now()); S.prof.seen['idea:' + W.ideaOf[G.stopInfo(r).enc]] = 1; save(); resume(); }
   const ideaCard = idea => '<div class="card idea"><div class="mini-board"></div><div><h3>' + esc(idea.title) + '</h3><p class="sub">' + esc(idea.text) + '</p></div></div>';
 
   // ================= a place on the map, before the board =================
@@ -242,28 +327,22 @@
     show('gateview', bar() + '<div class="gatepic">' + WP_MAP.dungeon() + '</div><div class="who"><div class="face">' + WP_MAP.foe(info.enc) + '</div><div class="names"><span class="label">' + esc(fill(U.dungeonGame, { i: G.gameNo(r), n: G.gamesOf(r) })) + '</span><h2>' + esc(foe.name) + '</h2><p class="sub">' + esc(foe.title) + '</p></div></div><div class="card says fx-say">' + esc(drawn ? U.drawBoss : fill(foe.before, { list: listOf(info.enemy) })) + '</div>' + (drawn && r.notes.length ? '<div class="card dark notes">' + r.notes.map(n => '<p>' + esc(noteText(n)) + '</p>').join('') + '</div>' : ideaCard(idea)) + '<div class="grow"></div><p class="label yours">' + esc(U.army) + '</p>' + army() + '<div class="foot">' + btn('go', U.gameStart) + '</div>');
     if ($('.mini-board')) mini($('.mini-board'), idea); acts = { go: start };
   }
-  // ================= the world: areas cleared, open and still to come =================
-  function world(opened) {
-    S.screen = 'title'; const p = S.prof, done = p.cleared[1];
-    const one = (n, cls, pic, tag, title, text, more) => '<article class="areacard ' + cls + '"><div class="pic">' + WP_MAP.thumb(pic) + '</div><div class="body"><div class="toprow"><span class="label">' + esc(fill(U.areaN, { n })) + '</span>' + (tag ? '<span class="tag">' + esc(tag) + '</span>' : '') + '</div>' + (title ? '<h3>' + esc(title) + '</h3>' : '') + '<p class="sub">' + esc(text) + '</p>' + (more || '') + '</div></article>';
-    show('world', '<header class="bar"><h2>' + esc(U.world) + '</h2><button class="iconbtn" data-a="close">' + esc(U.close) + '</button></header><p class="maphint">' + esc(U.worldLine) + '</p><div class="areas">' + one(1, '', 1, done ? U.areaCleared : '', W.areas[1].name, done ? W.areas[1].cleared : W.areas[1].line, btn('walk1', S.run && !S.run.done ? U.continueRun : U.areaHere)) + (done ? one(2, 'sketch' + (opened ? ' fx-open' : ''), 2, U.areaSketch, W.areas[2].name, W.areas[2].line, '<p class="soon">' + esc(W.areas[2].soon) + '</p>') : one(2, 'shut', 'shut', '', '', W.areas.later)) + one(3, 'shut', 'shut', '', '', W.areas.later) + '</div>');
-    acts = { close: () => title(), walk1: () => S.run && !S.run.done ? resume() : p.road2 ? pickRoad('world') : begin(1, 'world') };
-  }
-
   // ================= a fight =================
   function fight() {
     const r = S.run, F = r.fight, info = G.stopInfo(r), foes = info.enemy.split('').sort((a, b) => 'QRBNP'.indexOf(a) - 'QRBNP'.indexOf(b)); let busy = false;
     const has = k => r.habits.includes(k);
+    const help = S.prof.coach ? S.prof.seen.fights || 0 : 99; let warn = -1, reach = null, told = false;   // beginner help: most in the first two fights, then less
     const tk = show('fight', bar() + '<div class="foe"><span class="label"></span><span class="tray"></span><span class="count"></span></div><div class="board"></div><p class="msg turn" aria-live="polite"><span></span></p><div class="army"></div><footer class="acts"></footer>');
     const pos = () => G.pos(r), strengthAt = (s, id) => { const p = r.army.find(x => x.id === (id || F.ids[s])); return p ? { strength: p.s } : {}; };
     const base = () => {
       const p = pos(), m = {}; if (F.last) m.last = F.last.slice(); if (E.inCheck(p, p.stm)) m.check = [p.stm > 0 ? p.wk : p.bk];
-      if (has('danger') && S.prof.tint && !F.over) { m.danger = []; for (let s = 0; s < 64; s++) if (E.attacked(p, s, -1)) m.danger.push(s); } return m;
+      if (has('danger') && S.prof.tint && !F.over) { m.danger = []; for (let s = 0; s < 64; s++) if (E.attacked(p, s, -1)) m.danger.push(s); } if (reach) { m.danger = reach.to; m.last = [reach.from]; } else if (warn >= 0 && !F.over) m.danger = (m.danger || []).concat(warn); return m;
     };
     const loose = () => { if (!has('loose') || !S.prof.loose || F.over) return []; const p = pos(), o = []; for (let s = 0; s < 64; s++) if (p.b[s] > 0 && p.b[s] !== E.K && !E.attackers(p, s, 1).length) o.push(s); return o; };
-    const h = handle($('.board'), { pos, strength: strengthAt, base, loose, live: () => !busy && !F.over && pos().stm > 0, say, idle, move: player });
+    const h = handle($('.board'), { pos, strength: strengthAt, base, loose, live: () => !busy && !F.over && pos().stm > 0, say: tell, idle, move: player, reach: help < 99 ? showReach : null });
     const pays = l => !(F.caps[l.mv] >= l.v || F.caps[l.mv + 1] >= l.v);
     function side() {
+      if ((has('danger') && S.prof.tint) || (has('loose') && S.prof.loose)) F.aid = true;   // the Mark for plain play asks for a fight without these
       const left = []; const p = pos(); for (let s = 0; s < 64; s++) if (p.b[s] < 0 && p.b[s] !== -E.K) left.push(E.LET[-p.b[s]]); left.sort((a, b) => 'QRBNP'.indexOf(a) - 'QRBNP'.indexOf(b));
       $('.foe .label').textContent = fill(U.enemyLeft, { n: left.length }); $('.foe .tray').innerHTML = left.map(t => '<span class="mini">' + A.piece(t, 'b') + '</span>').join('');
       const n = F.limit - F.mv, c = $('.count'); c.textContent = fill(U.movesLeft, { n }); c.classList.toggle('low', n <= 10);
@@ -274,10 +353,19 @@
       $('.acts').innerHTML = (has('danger') ? '<button class="habit' + (S.prof.tint ? ' on' : '') + '" data-a="tint" aria-pressed="' + S.prof.tint + '">' + A.emblem('danger') + esc(U.dangerTint) + '</button>' : '') + (has('loose') ? '<button class="habit' + (S.prof.loose ? ' on' : '') + '" data-a="loose" aria-pressed="' + S.prof.loose + '">' + A.emblem('loose') + esc(U.looseMark) + '</button>' : '') +
         (has('takeback') ? '<button class="btn wood' + (G.canTakeBack(r) ? '' : ' off') + '" data-a="undo"><span class="em">' + A.emblem('takeback') + '</span>' + esc(U.takeBack) + '</button>' : '');
     }
-    function idle() { if (F.over) return; const p = pos(); if (p.stm < 0) say(U.enemyThinking, 'wait'); else if (E.inCheck(p, 1)) say(U.inCheck, 'warn'); else say(U.yourTurn, 'turn'); }
+    // what one enemy piece could take on, shown when a beginner taps it
+    function showReach(s) { const p = pos(), to = []; for (let q = 0; q < 64; q++) if (E.attackers(p, q, -1).includes(s)) to.push(q); reach = { from: s, to }; h.paint(); say(fill(U.coachReach, { piece: name(E.LET[-p.b[s]]) }), 'turn'); }
+    function tell(t, k) { reach = null; if (help < 1 && !F.mv && !told && k === 'turn') { told = true; t = U.coachMarks; } say(t, k); }
+    // the most valuable piece of yours that can be taken right now at a loss
+    function threat() {
+      const p = E.clone(pos()); p.stm = -1; p.ep = -1; let best = null;
+      for (const m of E.moves(p, true)) { const s = E.to(m), v = p.b[s], a = -p.b[E.from(m)]; if (v <= 0) continue; const loses = !E.attackers(p, s, 1).length || E.WORTH[a] < E.WORTH[v] && a !== E.K; if (loses && (!best || E.WORTH[v] > best.w)) best = { s, w: E.WORTH[v], victim: name(E.LET[v]), attacker: name(E.LET[a]) }; }
+      return best;
+    }
+    function idle() { reach = null; if (F.over) return; if (help < 2 && pos().stm > 0 && !E.inCheck(pos(), 1) && F.mv < 2) return say(F.mv ? U.coachThink : U.coachGoal, 'turn'); const p = pos(); if (p.stm < 0) say(U.enemyThinking, 'wait'); else if (E.inCheck(p, 1)) say(U.inCheck, 'warn'); else say(U.yourTurn, 'turn'); }
 
     async function player(u) {
-      busy = true; const before = F.fen, ev = G.move(r, u, now()); if (!ev) { busy = false; return; } save(); await after(ev); if (tk !== stamp) return; if (F.over) return;
+      busy = true; warn = -1; reach = null; const before = F.fen, ev = G.move(r, u, now()); if (!ev) { busy = false; return; } save(); await after(ev); if (tk !== stamp) return; if (F.over) return;
       enemy(ev);
       think('measure', { fen: before, move: u }).then(a => { if (r.fight === F) (F.cache = F.cache || {})[before + u] = a; });   // read each move while the player thinks, so a loss needs no wait
     }
@@ -299,17 +387,19 @@
       else if (ev.fair) { const l = F.lost.find(x => x.id === ev.fair); t = fill(U.fairTrade, { piece: name(l.t) }); k = 'good'; }
       else if (ev.cap && !you) { const x = r.army.find(z => z.id === ev.cap.id); if (x && x.s === 1) t = U.capturedGone; else if (x && once('capturedStrong')) t = U.capturedFirst; k = 'warn'; }
       if (!you && ev.check) { t = U.inCheck; k = 'warn'; }
+      if (!t && help < 3 && !you) { const d = threat(); if (d) { t = fill(U.coachThreat, d); k = 'warn'; warn = d.s; h.paint(); } }
+      if (!t && help < 99 && you && ev.check && once('coachCheck')) t = U.coachCheckThem;
       if (t) { say(t, k); ev.told = true; } else idle();
     }
     async function finish() {
-      const p = pos(), o = F.over; busy = true; h.paint();
+      const p = pos(), o = F.over; busy = true; h.paint(); if (help < 99 && !F.counted) { F.counted = 1; S.prof.seen.fights = help + 1; }
       if (o.r === 'W') {
         save(true); side();
         if (o.how === 'mate') { h.b.fx(p.bk, 'fx-topple'); let i = 0; for (let s = 0; s < 64; s++) if (p.b[s] > 0) h.b.fx(s, 'fx-hop', i++); } else h.b.fx(p.bk, 'fx-bow');
         { const t = o.how === 'mate' ? U.winMate : U.winRout; h.b.banner(o.how === 'mate' ? U.winTitleMate : U.winTitleRout, info.kind === 'dungeon' ? W.foes[info.enc].win : t.slice(t.indexOf('. ') + 2), (p.bk >> 3) >= 4 ? 'low' : 'high'); } say(o.how === 'mate' ? U.winMate : U.winRout, 'good'); $('.msg').classList.add('quiet');
       } else if (o.r === 'D') { save(true); side(); const t = { stalemate: U.drawStalemate, repetition: U.drawRepetition, limit: fill(U.drawLimit, { n: F.limit }) }[o.how]; h.b.banner(U.drawTitle, t); say(info.kind === 'dungeon' ? U.drawBoss : U.drawPass, 'turn'); }
       else {
-        r.phase = 'loss'; r.lost = { how: o.how }; save(true); side(); h.b.fx(p.wk, 'fx-fall'); h.b.el.classList.add('fx-quiet'); say(o.how === 'mate' ? U.lossMate : U.lossRout, 'warn'); readBack(); await wait(1400); if (tk === stamp) loss(true);
+        r.phase = 'loss'; r.lost = { how: o.how }; bank(); save(true); side(); h.b.fx(p.wk, 'fx-fall'); h.b.el.classList.add('fx-quiet'); say(o.how === 'mate' ? U.lossMate : U.lossRout, 'warn'); readBack(); await wait(1400); if (tk === stamp) loss(true);
       }
     }
     acts = {
@@ -324,7 +414,8 @@
   // ================= puzzle stop =================
   function puzzle() {
     const r = S.run, Z = r.puzzle, z = G.puzzleNow(r), head = fill(U.puzzleN, { i: Z.i + 1 });
-    quiz(z, { bar: bar(), head, tries: 2, used: Z.shown ? 0 : Z.tries, shown: Z.shown, right: Z.ok[Z.i], answer: u => { G.tryPuzzle(r, u, now()); save(); }, next: () => { G.nextPuzzle(r, now()); save(); resume(); } });
+    const kinds = Z.shown ? [] : unmet(z.fen.split(' ')[0]); if (kinds.length) return meet(kinds, puzzle);
+    quiz(z, { bar: bar(), head, hint: S.prof.coach, onHint: () => { r.log.hints = (r.log.hints || 0) + 1; }, tries: 2, used: Z.shown ? 0 : Z.tries, shown: Z.shown, right: Z.ok[Z.i], answer: u => { G.tryPuzzle(r, u, now()); save(); }, next: () => { G.nextPuzzle(r, now()); save(); resume(); } });
   }
   function puzzleEnd() {
     const r = S.run, n = r.puzzle.solved, pass = n >= 2; let id = 0;
@@ -353,7 +444,7 @@
   function reward() {
     const r = S.run, cards = r.reward.cards; let card = null; const lines = newsOf(r);
     const face = c => c.startsWith('habit:') ? [c.slice(6), W.habits[c.slice(6)].name, W.habits[c.slice(6)].line] : [c, U.addPiece[c], U.addPieceLine[c]];
-    show('reward', bar(true) + '<div class="pad head"><h2>' + esc(U.rewardTitle) + '</h2>' + (lines.length ? '' : '<p class="sub">' + esc(U.rewardPick) + '</p>') + '</div>' + newsCard(lines) + '<div class="picks grow">' + cards.map(c => { const f = face(c); return '<button class="pick" data-a="card" data-c="' + c + '" aria-pressed="false"><span class="art">' + A.reward(f[0]) + '</span><span><span class="h3">' + esc(f[1]) + '</span><p class="sub">' + esc(f[2]) + '</p></span></button>'; }).join('') + '</div><div class="pad"><span class="label which">' + esc(U.army) + '</span></div><div class="army">' + r.army.map(p => pickable(p)).join('') + '</div><div class="foot">' + btn('ok', U.takeIt, 'off') + '</div>');
+    show('reward', bar(true) + '<div class="pad head"><h2>' + esc(U.rewardTitle) + '</h2>' + (lines.length ? '' : '<p class="sub">' + esc(r.brass ? U.rewardPickBrass : U.rewardPick) + '</p>') + '</div>' + newsCard(lines) + '<div class="picks grow">' + cards.map(c => { const f = face(c); return '<button class="pick" data-a="card" data-c="' + c + '" aria-pressed="false"><span class="art">' + A.reward(f[0]) + '</span><span><span class="h3">' + esc(f[1]) + '</span><p class="sub">' + esc(f[2]) + '</p></span></button>'; }).join('') + '</div><div class="pad"><span class="label which">' + esc(U.army) + '</span></div><div class="army">' + r.army.map(p => pickable(p)).join('') + '</div><div class="foot">' + btn('ok', U.takeIt, 'off') + '</div>');
     acts = {
       card: b => { card = b.dataset.c; $('.picks').classList.add('chosen'); $$('.pick').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); $('.which').textContent = U.army; $('[data-a=ok]').classList.remove('off'); },
       u: b => { const p = r.army.find(x => x.id === +b.dataset.id); $('.which').textContent = fill(U.strengthOf, { piece: name(p.t), left: p.s, max: G.MAX_STRENGTH }); },
@@ -372,8 +463,8 @@
     const r = S.run, F = r.fight, info = G.stopInfo(r), boss = info.kind === 'dungeon', lost = S.logs.filter(l => l.ended === 'lost').length; r.phase = 'loss';
     if (boss && r.road === 1 && !S.prof.road2) { S.prof.road2 = true; r.opened = true; save(); }
     const more = r.opened ? U.startPlayerOpen : boss ? W.foes[info.enc].name + ': ' + W.foes[info.enc].lose : lost < 2 ? cap(placeText(r.area, r.stop)) + '. ' + U.lossFirst : fill(U.lossStop, { place: placeText(r.area, r.stop) }), sub = more;
-    const tk = show('loss' + (rise ? ' rise' : ''), '<div class="head"><h2>' + esc(U.lostTitle) + '</h2><p class="sub">' + esc(sub) + '</p></div><div class="board"></div><div class="card lesson"><p class="lead">' + esc(LS.lead) + '</p><p class="say" aria-live="polite">' + esc(U.reading) + '</p></div><div class="grow"></div><div class="foot"><div class="two"></div>' + btn('again', U.newRunAfterLoss) + '<div class="links"><button class="link" data-a="home">' + esc(U.toTitle) + '</button><button class="link" data-a="menu">' + esc(U.menu) + '</button></div></div>');
-    acts = { again: () => begin(r.road, 'again'), home: () => { S.screen = 'title'; save(); title(); } };
+    const tk = show('loss' + (rise ? ' rise' : ''), '<div class="head"><h2>' + esc(U.lostTitle) + '</h2><p class="sub">' + esc(sub) + '</p></div><div class="board"></div><div class="card lesson"><p class="lead">' + esc(LS.lead) + '</p><p class="say" aria-live="polite">' + esc(U.reading) + '</p></div><div class="grow"></div><div class="foot"><div class="two"></div>' + btn('again', U.toWorld) + '<div class="links"><button class="link" data-a="menu">' + esc(U.menu) + '</button></div></div>');
+    acts = { again: () => { fileRun(); S.screen = 'title'; save(); title(); } };
     const talk = (t, k, lead) => { const s = $('.say'); s.textContent = t; s.className = 'say ' + (k || ''); if (lead) $('.lead').textContent = lead; };
     let L = null, p = E.fromFen(F.fen), live = false; const two = b => { $('.two').innerHTML = b; };
     const h = handle($('.board'), { pos: () => p, live: () => live, base: () => E.inCheck(p, 1) ? { check: [p.wk] } : {}, say: t => talk(t, ''), idle: () => talk(LS.replayPrompt), hints: false, move: tryMove });
@@ -389,7 +480,7 @@
     function reveal() { live = false; const u = L.bestMove; talk(fill(LS.shown, { move: moveText(L.fen, u) }), 'good'); picture(null, u, L.fen); r.log.lesson.shown = 1; save(); two(''); }
     async function tryMove(u) {
       live = false; const q = E.fromFen(L.fen), m = E.parse(q, u), a = think('judge', { fen: L.fen, move: u }); await h.b.play(eventOf(q, m), E.after(q, m)); const j = await a; if (tk !== stamp) return;
-      r.log.lesson.tries.push(u); if (j.ok) r.log.lesson.ok = true; save();
+      r.log.lesson.tries.push(u); if (j.ok) { r.log.lesson.ok = true; bank(); } save();
       if (j.ok) { picture(null, u, L.fen); talk(j.best < -300 ? LS.soundHard : LS.soundMove, 'good'); two(''); beckon(); return; }
       picture(j.why, u, L.fen); const again = u === L.move; talk((again ? '' : LS.notSound + ' ') + (j.why.claim === 'plain' ? (again ? claimText(L) : '') : claimText(j.why)), 'warn'); two(btn('replay', U.tryAgain, 'wood') + btn('show', LS.showMe, 'wood')); acts.replay = replay; acts.show = reveal;
     }
@@ -398,9 +489,9 @@
 
   // ================= the dungeon cleared: the next area opens =================
   function cleared() {
-    const r = S.run, A1 = W.areas[r.area], next = W.areas[r.area + 1], news = !S.prof.cleared[r.area]; if (news) { S.prof.cleared[r.area] = now(); r.news = true; } if (r.road === 1 && !S.prof.road2) S.prof.road2 = true; save(true);
-    show('title won', '<div class="heroart">' + A.hero + '</div><div class="head"><h2>' + esc(U.clearedTitle) + '</h2><p class="tagline">' + esc(A1.cleared) + (r.news && next ? ' ' + esc(fill(U.areaOpen, { name: next.name })) : '') + '</p></div>' + army() + '<div class="foot">' + btn('go', U.world) + '<div class="links"><button class="link" data-a="home">' + esc(U.toTitle) + '</button></div></div>');
-    acts = { go: () => { const o = r.news; fileRun(); S.screen = 'title'; save(); world(o); }, home: () => { fileRun(); S.screen = 'title'; save(); title(); } };
+    const r = S.run, A1 = W.areas[r.area], next = W.areas[r.area + 1], news = !S.prof.cleared[r.area]; if (news) { S.prof.cleared[r.area] = now(); r.news = true; } if (r.road === 1 && !S.prof.road2) S.prof.road2 = true; bank(); save(true);
+    show('title won', '<div class="heroart">' + A.hero + '</div><div class="head"><h2>' + esc(U.clearedTitle) + '</h2><p class="tagline">' + esc(A1.cleared) + (r.news && next ? ' ' + esc(fill(U.areaOpen, { name: next.name })) : '') + '</p></div>' + army() + '<div class="foot">' + btn('go', U.toWorld) + '</div>');
+    acts = { go: () => { const o = r.news; fileRun(); S.screen = 'title'; save(); title(o ? 'area2' : 'area1'); } };
   }
 
   // ---- start ----
@@ -412,7 +503,10 @@
     if (d.run && !d.run.filed) { if (on) { d.run.log.ended = 'rules changed'; d.run.log.at = d.run.stop; } d.logs = (d.logs || []).concat(d.run.log); }
     d.v = 2; d.run = null; p.best = 0; if (p.runs) p.notice = { closed: !!on, road2: !!p.road2 }; if (d.screen === 'run') d.screen = 'title'; return d;
   }
-  const opened = WP_STORE.open(), take = d => { d = bring(d); if (d) { S = Object.assign(fresh(), d); S.prof = Object.assign(fresh().prof, d.prof); return true; } return false; };
+  const opened = WP_STORE.open(), take = d => { d = bring(d); if (d) {
+    const old = d.prof && d.prof.timber == null; S = Object.assign(fresh(), d); S.prof = Object.assign(fresh().prof, d.prof);
+    if (old) { const p = S.prof; for (const l of S.logs) if (l.rules === 3 && l.stops) p.timber += G.timberOf(l); if (p.timber) p.gift = p.timber; p.coach = !p.knows && !p.road2; if (p.proDone) p.pro = 0; }   // a save from before the workshop: pay for past runs once
+    return true; } return false; };
   const noteOpen = () => { S.opens.push(now()); if (S.opens.length > 60) S.opens.shift(); };
   const had = take(opened.local); noteOpen();
   if (had) route(); else {                                    // nothing in this browser: give the account a moment before offering a fresh start
@@ -422,6 +516,7 @@
   // The account answers later than this browser. Newer there and nothing done here yet: use it. Something already done here: keep the run on screen, add the past to it.
   function join(d) {
     const q = d.prof || {}, p = S.prof, have = new Set(S.logs.map(l => l.seed)); p.best = Math.max(p.best, q.best || 0); p.road2 = p.road2 || !!q.road2; p.proDone = p.proDone || !!q.proDone; p.knows = p.knows || !!q.knows; p.seen = Object.assign({}, q.seen, p.seen); p.cleared = Object.assign({}, q.cleared, p.cleared);
+    p.owned = Object.assign({}, q.owned, p.owned); p.left = Object.assign({}, q.left, p.left); if (q.timber == null) { for (const l of d.logs || []) if (l.rules === 3 && l.stops && !have.has(l.seed)) p.timber += G.timberOf(l); } else p.timber = Math.max(p.timber || 0, q.timber); p.marks = Object.assign({}, p.marks); for (const k in q.marks || {}) p.marks[k] = Math.max(p.marks[k] || 0, q.marks[k]);
     const past = (d.logs || []).filter(l => !have.has(l.seed)); if (d.run && !d.run.filed && !(S.run && d.run.seed === S.run.seed)) past.push(d.run.log); const known = new Set((d.logs || []).map(l => l.seed).concat(d.run ? d.run.seed : [])), mine = S.logs.concat(S.run && !S.run.filed ? S.run.log : []).filter(l => !known.has(l.seed)).length;
     S.logs = past.concat(S.logs); p.runs = Math.max(p.runs, (q.runs || 0) + mine); S.opens = (d.opens || []).concat(S.opens).slice(-60); if (S.run) { S.run.n = S.run.log.n = p.runs; } S.rev = Math.max(S.rev || 0, d.rev || 0);
   }
