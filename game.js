@@ -1,23 +1,28 @@
-// The rules around the board: runs, stops, strength, fair trades, rewards, puzzles, the log. No page code here, so tests can play whole runs.
+// The rules around the board: runs, stops, strength, rewards, puzzles, timber, the log. No page code here, so tests can play whole runs.
 (function (root) {
   'use strict';
   const E = root.WP_ENGINE, { from, to, promo, flag, WORTH, LET } = E;
   const TYPE = { P: 1, N: 2, B: 3, R: 4, Q: 5, K: 6 };
-  const MAX_STRENGTH = 3;                                 // every piece starts at 1 and grows by upgrades. A capture costs 1; at 0 it is gone.
+  const MAX_STRENGTH = 3;                                 // every piece starts at 1 and grows by upgrades. Every capture costs 1, a fair trade too; at 0 it is gone.
+  const LIMIT = 50, LIMIT_DUNGEON = 60;                   // your moves before a fight is a draw
   // Area 1. Five rows of three places, then the dungeon. Every row holds one easy fight, one hard fight and one puzzle bench, so a fork is always a real choice.
   // An entry is [id, enemy, skill for a learner's start, skill for a player's start]. Tuned with test/tune.js.
   const AREAS = { 1: {
     rows: 5,
     easy: [[['fence', 'PPP', 0, 1], ['hens', 'PPPP', 0, 1]], [['stile', 'PPPP', 0, 1], ['colt', 'NPP', 0, 2]], [['colt2', 'NPPP', 1, 2], ['ferret', 'BPPP', 1, 2]], [['pair', 'NBPP', 1, 2], ['orchard', 'BPPPP', 1, 3]], [['pair2', 'NBPPP', 1, 3], ['cart', 'RPPP', 1, 3]]],
     hard: [[['colt3', 'NPPP', 1, 2], ['ram', 'BPPP', 1, 2]], [['yoke', 'NBPPP', 1, 3], ['mill', 'RPPP', 1, 3]], [['twins', 'NNPPPP', 2, 4], ['mill2', 'RNPPP', 2, 4]], [['forge', 'RBPPPP', 3, 4], ['twins2', 'NNBPPPP', 3, 4]], [['gate', 'RNBPPPP', 3, 4], ['ox', 'RRPPPPP', 3, 4]]],
-    dungeon: [['keeper1', 'RBNPPPPP', 3, 4], ['keeper2', 'RRBNNPPPPPP', 5, 5]] } };
-  const PAY = { easy: { str: 1, cards: ['minor', 'P', 'habit'] }, hard: { str: 2, cards: ['N', 'B', 'R'] }, puzzle: { str: 2, cards: ['habit', 'P'] }, dungeon: { str: 2, cards: ['N', 'B', 'R'] } };
+    dungeon: [['keeper1', 'RBNPPPPP', 2, 3], ['keeper2', 'RRBNNPPPPPP', 4, 4]] } };
+  const PAY = { easy: { str: 1, cards: ['minor', 'P', 'habit'] }, hard: { str: 1, cards: ['N', 'B', 'R'] }, puzzle: { str: 2, cards: ['habit', 'P'] }, dungeon: { str: 1, cards: ['N', 'B', 'R'] } };
   const HABITS = ['danger', 'loose', 'takeback'];
 
-  // Between runs: timber buys things in the Workshop, and each thing needs its Mark, a skill shown in fights you win.
-  // An item is taken into a run by naming it in newRun's kit. Without a kit a run is exactly as it always was.
-  const ITEMS = { pawn: { cost: 10, mark: 'promote', piece: 'P' }, bishop: { cost: 25, mark: 'bishop', piece: 'B' }, knight: { cost: 25, mark: 'fork', piece: 'N' }, habit: { cost: 20, mark: 'plain' }, band: { cost: 30, mark: 'trade' } };
-  const MARKS = { promote: 1, bishop: 3, fork: 3, plain: 1, trade: 5 }, EXTRA = 2, TIMBER = { place: 1, game: 3, clear: 5, mark: 3, sound: 1 };
+  // Between runs: timber buys things in the Workshop, and nothing else is needed.
+  // An item is taken into a run by naming it in newRun's kit, once for each copy. max = how many can be bought, more = what each further copy adds to the price.
+  // Everything bought comes along, up to a whole chess set. Without a kit a run is the bare starting set.
+  const ITEMS = { pawn: { cost: 10, max: 8, more: 3, piece: 'P' }, bishop: { cost: 35, max: 2, more: 15, piece: 'B' }, knight: { cost: 35, max: 2, more: 15, piece: 'N' }, rook: { cost: 70, piece: 'R' }, queen: { cost: 110, piece: 'Q' }, band: { cost: 50 }, habit: { cost: 20 } };
+  // Marks are accomplishments. Each is earned once, over any number of runs: [how many times, the timber it pays].
+  const MARKS = { promote: [1, 3], whole: [1, 3], castle: [1, 3], swift: [1, 3], plain: [1, 3], bench: [1, 3], bishop: [3, 5], fork: [3, 5], trade: [5, 5], mate: [3, 5], sound: [3, 5], hard: [5, 5], keeper: [1, 5], clear: [1, 10] }, SWIFT = 12;
+  const TIMBER = { place: 1, game: 3, clear: 5, sound: 1 };
+  const costOf = (k, have) => ITEMS[k].cost + (ITEMS[k].more || 0) * (have || 0), maxOf = k => ITEMS[k].max || 1;
 
   // random numbers live in the run, so a reloaded page continues with the same ones
   function rnd(run) { const r = E.rng(run.rng)(); run.rng = (run.rng * 1664525 + 1013904223) >>> 0; return r; }
@@ -26,19 +31,18 @@
 
   function newRun(o) {
     const run = { n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, rng: (o.seed ^ 0x9E3779B9) >>> 0, area: o.area || 1, stop: 0, at: null, path: [], map: null, phase: 'map', army: [], nextId: 1, habits: [], fight: null, puzzle: null, reward: null,
-      seenPuzzles: (o.seenPuzzles || []).slice(), log: { rules: 3, area: o.area || 1, n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, from: o.from || '', start: o.now || 0, stops: [] } };
+      seenPuzzles: (o.seenPuzzles || []).slice(), log: { rules: 4, area: o.area || 1, n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, from: o.from || '', start: o.now || 0, stops: [] } };
     if ((o.kit || []).includes('band')) run.brass = true;      // every piece of this run starts at strength 2
     for (const t of run.road === 1 ? ['R', 'P', 'P'] : ['R']) addPiece(run, t);
     if (run.road === 1) run.habits.push('takeback');
-    const kit = o.kit || []; let extra = 0;
-    for (const k of kit) { const I = ITEMS[k]; if (I && I.piece && extra < EXTRA && addPiece(run, I.piece)) extra++; }
+    const kit = o.kit || [];
+    for (const k of kit) { const I = ITEMS[k]; if (I && I.piece && (I.piece !== 'P' || run.army.filter(p => p.t === 'P').length < 8)) addPiece(run, I.piece); }   // a full row of pawns is eight
     if (kit.includes('habit')) run.habits.push('danger');
     if (kit.length) run.log.kit = kit.slice();
     run.map = makeMap(run); return run;
   }
-  const cap = t => t === 'P' ? 8 : t === 'Q' ? 1 : 2;
-  const canAdd = (run, t) => run.army.length < 12 && run.army.filter(p => p.t === t).length < cap(t);
-  function addPiece(run, t) { if (!canAdd(run, t)) return null; const p = { id: run.nextId++, t, s: run.brass ? 2 : 1 }; run.army.push(p); return p; }
+  const canAdd = run => run.army.length < 23;              // the squares of your first three rows. A run cannot reach it: a whole set and every card make 21
+  function addPiece(run, t) { if (!canAdd(run)) return null; const p = { id: run.nextId++, t, s: run.brass ? 2 : 1 }; run.army.push(p); return p; }
   const canGrow = run => run.army.filter(p => p.s < MAX_STRENGTH);
   const grow = p => { if (p.s >= MAX_STRENGTH) return false; p.s++; return true; };
 
@@ -66,7 +70,7 @@
   // what waits at a place: { kind, enc, enemy, skill, limit, str, cards }
   function infoOf(run, p, game) {
     const A = AREAS[run.area], pay = PAY[p.kind], e = p.kind === 'puzzle' ? null : p.kind === 'dungeon' ? A.dungeon[game || 0] : A[p.kind][p.row - 1][p.enc];
-    return { kind: p.kind, enc: e ? e[0] : 'bench', enemy: e ? e[1] : '', skill: e ? e[1 + run.road] : 0, limit: p.kind === 'dungeon' ? 60 : 40, str: pay.str, cards: pay.cards.map(c => c === 'minor' ? p.minor : c) };
+    return { kind: p.kind, enc: e ? e[0] : 'bench', enemy: e ? e[1] : '', skill: e ? e[1 + run.road] : 0, limit: p.kind === 'dungeon' ? LIMIT_DUNGEON : LIMIT, str: pay.str, cards: pay.cards.map(c => c === 'minor' ? p.minor : c) };
   }
   const inDungeon = run => run.stop > rowsOf(run);
   const gameNo = run => run.stop - rowsOf(run);             // 1 for the first dungeon game
@@ -75,38 +79,41 @@
 
   // ---- setting up a fight: home squares, no free capture and no mate in one for either side ----
   const HOME = { R: [0, 7], N: [1, 6], B: [2, 5], Q: [3] };
+  // The first tries ask for home squares and a start that is fair to both. A big army facing a small one often has no such start, so later tries only make sure that nothing of yours is in danger.
   function setup(run, enemy) {
-    for (let tr = 0; tr < 600; tr++) {
-      const b = new Int8Array(64), ids = {}, loose = tr > 40;
+    for (let tr = 0; tr < 400; tr++) {
+      const b = new Int8Array(64), ids = {}, loose = tr > 30, one = tr > 60, any = tr > 250;
       const side = (c, list) => {
-        const br = c > 0 ? 0 : 56, pr = c > 0 ? 8 : 48; b[br + 4] = 6 * c;
-        const home = {}; for (const k in HOME) home[k] = shuffle(run, HOME[k]); const files = shuffle(run, [0, 1, 2, 3, 4, 5, 6, 7]); let pi = 0;
-        for (const it of list) {
-          let q = -1;
-          if (it.t === 'P') q = pr + files[pi++];
-          else { if (!loose) for (const f of home[it.t]) if (!b[br + f]) { q = br + f; break; } while (q < 0) { const f = br + int(run, 8); if (!b[f]) q = f; } }
-          b[q] = TYPE[it.t] * c; if (it.id) ids[q] = it.id;
+        const row = c > 0 ? [0, 8, 16] : [56, 48, 40]; b[row[0] + 4] = 6 * c;
+        const home = {}; for (const k in HOME) home[k] = shuffle(run, HOME[k]); const files = shuffle(run, [0, 1, 2, 3, 4, 5, 6, 7]), third = shuffle(run, files); let pi = 0;
+        const put = (it, q) => { b[q] = TYPE[it.t] * c; if (it.id) ids[q] = it.id; }, free = r => files.map(f => r + f).filter(q => !b[q]);
+        for (const it of list) if (it.t === 'P') { const q = pi < 8 ? row[1] + files[pi] : row[2] + third[pi - 8]; pi++; put(it, q); }
+        for (const it of list) if (it.t !== 'P') {
+          let q = -1; if (!loose) for (const f of home[it.t]) if (!b[row[0] + f]) { q = row[0] + f; break; }
+          if (q < 0) { const l = free(row[0]); q = l.length ? l[int(run, l.length)] : (free(row[2]).concat(free(row[1])))[0]; }     // a full back row: the rest stand in front of the pawns
+          put(it, q);
         }
       };
       side(1, run.army); side(-1, enemy.split('').map(t => ({ t })));
       let cr = 0; if (b[7] === 4) cr |= 1; if (b[0] === 4) cr |= 2; if (b[63] === -4) cr |= 4; if (b[56] === -4) cr |= 8;
       const p = { b, stm: 1, cr, ep: -1, half: 0, full: 1, wk: 4, bk: 60 };
-      if (fairStart(p)) return { fen: E.toFen(p), ids };
+      if (fairStart(p, one ? [-1] : [1, -1], any)) return { fen: E.toFen(p), ids, tries: tr + 1 };
     }
     throw new Error('no fair start for ' + run.army.map(p => p.t).join('') + ' against ' + enemy);
   }
-  function fairStart(p) {
+  function fairStart(p, sides, plain) {
+    sides = sides || [1, -1];
     if (E.inCheck(p, 1) || E.inCheck(p, -1)) return false;
     for (const s of [1, -1]) {
       const q = E.clone(p); q.stm = s; const l = E.moves(q); if (!l.length) return false;
       for (const m of l) {
         const r = E.after(q, m); if (!E.moves(r).length) return false;
-        const v = Math.abs(q.b[to(m)]);
+        if (!sides.includes(s)) continue; const v = Math.abs(q.b[to(m)]);
         if (v && (WORTH[v] > WORTH[Math.abs(q.b[from(m)])] && q.b[from(m)] * s !== 6 || !E.moves(r, true).some(x => to(x) === to(m)))) return false;
       }
     }
     // ... and no opening trick that wins a knight or more by force, such as a rook check along the back row with their rook behind the king
-    for (const s of [1, -1]) { const q = E.clone(p); q.stm = s; if (E.best(q, 3, { rout: true, q: true, qd: 4 }).v - E.evaluate(q) * s > 230) return false; }
+    if (!plain) for (const s of sides) { const q = E.clone(p); q.stm = s; if (E.best(q, 3, { rout: true, q: true, qd: 4 }).v - E.evaluate(q) * s > 230) return false; }
     return true;
   }
 
@@ -114,7 +121,7 @@
     run.notes = null;
     const info = stopInfo(run), s = setup(run, info.enemy), again = run.log.stops.filter(x => x.stop === run.stop).length;
     run.phase = 'fight';
-    run.fight = { start: s.fen, fen: s.fen, ids: s.ids, prom: {}, lost: [], caps: [0], mv: 0, line: [], reps: { [E.key(E.fromFen(s.fen))]: 1 }, limit: info.limit, takeback: run.habits.includes('takeback') ? 1 : 0, prev: null, over: null, last: null, tally: { promote: 0, fork: 0, bishop: 0 }, aid: false, t: now || 0 };
+    run.fight = { start: s.fen, fen: s.fen, ids: s.ids, prom: {}, lost: [], caps: [0], mv: 0, line: [], reps: { [E.key(E.fromFen(s.fen))]: 1 }, limit: info.limit, takeback: run.habits.includes('takeback') ? 1 : 0, prev: null, over: null, last: null, tally: { promote: 0, fork: 0, bishop: 0, castle: 0 }, aid: false, t: now || 0 };
     run.log.stops.push({ stop: run.stop, kind: info.kind, enc: info.enc, try: again + 1, army: run.army.map(p => p.t + p.s).join(' '), habits: run.habits.join(' '), fen: s.fen, moves: [], secs: [], res: '' });
   }
   const pos = run => E.fromFen(run.fight.fen);
@@ -138,7 +145,7 @@
     if (mine) { const id = F.ids[f]; delete F.ids[f]; if (id) { F.ids[t] = id; if (promo(m)) F.prom[id] = LET[promo(m)]; } if (ev.castle) { const r = F.ids[ev.castle.from]; delete F.ids[ev.castle.from]; if (r) F.ids[ev.castle.to] = r; } }
     E.make(p, m); F.fen = E.toFen(p); F.line.push(u); F.last = [f, t]; F.t = now || 0; L.moves.push(u);
     if (mine && F.tally) {
-      const T = F.tally; if (ev.promo) T.promote++; if (ev.cap && ev.piece === 'B') T.bishop++;
+      const T = F.tally; if (ev.promo) T.promote++; if (ev.castle) T.castle = 1; if (ev.cap && ev.piece === 'B') T.bishop++;
       if (ev.piece === 'N' && forks(p, t)) { T.fork++; ev.fork = true; }
     }
     const k = E.key(p); F.reps[k] = (F.reps[k] || 0) + 1;
@@ -161,24 +168,39 @@
   }
   const canTakeBack = run => { const F = run.fight; return !!(F && F.takeback > 0 && F.prev && !F.over && pos(run).stm > 0); };
 
-  // After a fight: strength lost, fair trades, promoted pawns.
+  // After a fight: every piece that was captured loses 1 strength, a fair trade included. Promoted pawns earn 1. Fair trades are still counted, for their Mark.
   function settle(run, now) {
-    const F = run.fight, L = curLog(run), mate = F.over.r === 'W' && F.over.how === 'mate', notes = []; let trades = 0;
+    const F = run.fight, L = curLog(run), notes = []; let trades = 0;
     for (const l of F.lost) {
       const p = run.army.find(x => x.id === l.id); if (!p) continue;
-      const traded = F.caps[l.mv] >= l.v || F.caps[l.mv + 1] >= l.v, won = mate && l.mv >= F.mv - 3;
-      if (traded) trades++; if (traded || won) { notes.push({ k: traded ? 'fair' : 'won', id: p.id, t: p.t }); continue; }
+      if (F.caps[l.mv] >= l.v || F.caps[l.mv + 1] >= l.v) trades++;
       p.s--; notes.push(p.s > 0 ? { k: 'weaker', id: p.id, t: p.t, left: p.s } : { k: 'gone', id: p.id, t: p.t });
     }
     for (const id in F.prom) { const p = run.army.find(x => x.id === +id); if (p && !F.lost.some(l => l.id === p.id)) notes.push({ k: grow(p) ? 'promotedBack' : 'promotedFull', id: p.id, t: 'P', left: p.s }); }
     run.army = run.army.filter(p => p.s > 0);
     F.notes = notes; Object.assign(L, { res: F.over.r, how: F.over.how, mv: F.mv, lost: F.lost.length, weaker: notes.filter(n => n.k === 'weaker').length, gone: notes.filter(n => n.k === 'gone').length });
-    if (F.over.r === 'W' && F.tally) L.marks = { promote: F.tally.promote, fork: F.tally.fork, bishop: F.tally.bishop ? 1 : 0, trade: trades, plain: F.aid ? 0 : 1 };
+    if (F.over.r === 'W' && F.tally) L.marks = { promote: F.tally.promote, fork: F.tally.fork, bishop: F.tally.bishop ? 1 : 0, castle: F.tally.castle || 0, trade: trades, plain: F.aid ? 0 : 1 };
     if (F.over.r === 'L') end(run, 'lost', now);
   }
-  // What a run has earned so far, read from its log: 1 timber a place, 3 more for a dungeon game, 5 more for clearing the dungeon.
-  function timberOf(log) { let t = 0; for (const s of log.stops) if (s.res === 'W') t += TIMBER.place + (s.kind === 'dungeon' ? TIMBER.game : 0); return t + (log.ended === 'cleared' ? TIMBER.clear : 0) + (log.lesson && log.lesson.ok ? TIMBER.sound : 0); }
-  function marksOf(log) { const m = {}; for (const s of log.stops) for (const k in s.marks || {}) m[k] = (m[k] || 0) + s.marks[k]; return m; }
+  // What a run has earned so far, read from its log. earned() is one place or dungeon game; timberOf() is the whole run.
+  const earned = s => s && s.res === 'W' ? TIMBER.place + (s.kind === 'dungeon' ? TIMBER.game : 0) : 0;
+  function timberOf(log) { let t = 0; for (const s of log.stops) t += earned(s); return t + (log.ended === 'cleared' ? TIMBER.clear : 0) + (log.lesson && log.lesson.ok ? TIMBER.sound : 0); }
+  // The same, line by line, for the page: [kind, how many, timber]
+  function timberLines(log) {
+    const w = log.stops.filter(s => s.res === 'W'), a = w.filter(s => s.kind !== 'dungeon').length, d = w.length - a, l = [];
+    if (a) l.push(['place', a, a * TIMBER.place]); if (d) l.push(['game', d, d * (TIMBER.place + TIMBER.game)]); if (log.ended === 'cleared') l.push(['clear', 1, TIMBER.clear]); if (log.lesson && log.lesson.ok) l.push(['sound', 1, TIMBER.sound]); return l;
+  }
+  function marksOf(log) {
+    const m = {}, add = (k, n) => { if (n) m[k] = (m[k] || 0) + n; };
+    for (const s of log.stops) {
+      if (s.res !== 'W') continue; if (s.kind === 'puzzle') { if (s.boards && s.boards.length === 3 && s.boards.every(b => b.ok)) add('bench', 1); continue; }
+      for (const k in s.marks || {}) add(k, s.marks[k]);
+      if (s.how === 'mate') add('mate', 1); if (s.lost === 0) add('whole', 1); if (s.mv <= SWIFT) add('swift', 1); if (s.kind === 'hard') add('hard', 1); if (s.kind === 'dungeon') add('keeper', 1);
+    }
+    if (log.ended === 'cleared') add('clear', 1); if (log.lesson && log.lesson.ok) add('sound', 1); return m;
+  }
+  // Marks completed by this log, given the counts from before it
+  const marksWon = (was, log) => { const m = marksOf(log); return Object.keys(MARKS).filter(k => m[k] && (was[k] || 0) < MARKS[k][0] && (was[k] || 0) + m[k] >= MARKS[k][0]); };
   function end(run, how, now) { run.done = how; run.log.end = now || 0; run.log.ended = how; run.log.at = run.stop; }
 
   // Leave a finished fight: on to the reward, the next stop, the boss again, or the end.
@@ -196,7 +218,7 @@
   // ---- rewards: first one strength on a piece of your choice, then one card ----
   function offer(run) {
     const free = shuffle(run, HABITS.filter(h => !run.habits.includes(h))), cards = [], info = stopInfo(run);
-    for (const r of info.cards) { if (r === 'habit') { if (free.length) cards.push('habit:' + free.shift()); } else if (canAdd(run, r)) cards.push(r); }
+    for (const r of info.cards) { if (r === 'habit') { if (free.length) cards.push('habit:' + free.shift()); } else if (canAdd(run)) cards.push(r); }
     run.reward = { cards, str: info.str, of: info.str }; toReward(run);
   }
   function toReward(run) { const R = run.reward; if (R.str > 0 && canGrow(run).length) run.phase = 'grow'; else if (R.cards.length) run.phase = 'reward'; else { run.notes = null; nextStop(run); } }
@@ -245,5 +267,5 @@
     curLog(run).cost = p.t; nextStop(run); return { passed: false, t: p.t, left: p.s, gone };
   }
 
-  root.WP_GAME = { ITEMS, MARKS, EXTRA, TIMBER, timberOf, marksOf, AREAS, PAY, HABITS, MAX_STRENGTH, newRun, setup, fairStart, startFight, startPuzzle, move, takeBack, canTakeBack, leaveFight, offer, growPiece, takeReward, addPiece, canAdd, canGrow, grow, puzzleNow, tryPuzzle, nextPuzzle, leavePuzzle, makeMap, placeAt, rowsOf, gamesOf, options, go, infoOf, inDungeon, gameNo, stopInfo, skillOf, pos, end, rnd, sameAnswer };
+  root.WP_GAME = { ITEMS, MARKS, TIMBER, LIMIT, LIMIT_DUNGEON, costOf, maxOf, earned, timberOf, timberLines, marksOf, marksWon, AREAS, PAY, HABITS, MAX_STRENGTH, newRun, setup, fairStart, startFight, startPuzzle, move, takeBack, canTakeBack, leaveFight, offer, growPiece, takeReward, addPiece, canAdd, canGrow, grow, puzzleNow, tryPuzzle, nextPuzzle, leavePuzzle, makeMap, placeAt, rowsOf, gamesOf, options, go, infoOf, inDungeon, gameNo, stopInfo, skillOf, pos, end, rnd, sameAnswer };
 })(typeof self !== 'undefined' ? self : globalThis);

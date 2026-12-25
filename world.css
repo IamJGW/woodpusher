@@ -137,3 +137,37 @@
   .spot.aim .art{transform:none}
   .spot .beck{opacity:.8}
 }
+
+/* ---------- round 4: timber you can see, stacks of pieces, the marks list ---------- */
+button.timber{border:0;font-family:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent;position:relative}
+button.timber::after{content:"";position:absolute;inset:-8px}
+.gains{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;align-items:center;padding:2px 0 6px}
+.gain{display:inline-flex;align-items:center;gap:6px;min-height:30px;padding:3px 11px 3px 8px;border-radius:15px;background:var(--bench-deep);box-shadow:inset 0 0 0 2px var(--bench-line);color:var(--straw);font-size:14.5px;line-height:1.15}
+.gain b{font-weight:800}.gain .badge{width:26px;height:26px;flex:none}
+.fight .acts{flex-wrap:wrap}.fight .acts .gains{flex:1 0 100%;padding:0}
+.fx-gainrow{animation:ww-gain 520ms var(--ease-knock,ease-out)}
+.reward .gains{padding:6px 12px 0}
+.foot .earned .gains{padding:0 0 8px}
+.map .sofar{position:absolute;left:10px;top:8px;z-index:3;pointer-events:none}
+.map{position:relative}
+.placecard .pays .wood{display:inline-flex;align-items:center;gap:2px;vertical-align:-3px;margin-right:4px;color:var(--ink)}.placecard .pays .wood .wp-timber{width:16px;height:16px}
+.tally{list-style:none;margin:10px 0 0;padding:0}
+.tally li{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:2px dotted var(--wood-edge);font-size:15.5px;font-weight:600;line-height:1.25}
+.tally li>span:not(.badge){flex:1 1 0;min-width:0}.tally li b{min-width:26px;text-align:right;font-weight:800;font-variant-numeric:tabular-nums;white-space:nowrap}.tally .badge{width:30px;height:30px;flex:none}
+.tally .sum{border-bottom:0;font-size:17px;font-weight:800}
+.won .tally{margin:4px 16px 0;padding:6px 14px;border-radius:var(--r-m);background:var(--wood);color:var(--ink)}
+.workshop .guides{display:grid;grid-template-columns:1fr 1.35fr;gap:8px;margin-top:8px}.workshop .guides .btn{min-height:44px;padding:4px 8px;font-size:14.5px;line-height:1.12}
+.marklist{list-style:none;margin:8px 0 0;padding:0}
+.marklist li{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:2px dotted var(--wood-edge)}
+.marklist .badge{width:36px;height:36px;flex:none}.marklist .txt{flex:1 1 auto;min-width:0;display:flex;flex-direction:column;font-size:13.5px;line-height:1.24}.marklist .txt b{font-size:15.5px}
+.marklist .pay{flex:none;display:flex;flex-direction:column;align-items:flex-end;font-size:13.5px;line-height:1.25;white-space:nowrap}.marklist .pay i{font-style:normal;font-weight:700;color:var(--ink-soft)}
+.unit .times{position:absolute;right:-3px;top:-4px;min-width:19px;height:18px;padding:0 4px;border-radius:9px;background:var(--straw);color:var(--ink);box-shadow:0 0 0 2px var(--outline);font-size:12px;line-height:18px;font-weight:800;text-align:center}
+.army:not(.big) .unit.stack{margin-right:15px}.army:not(.big) .unit .times{right:-14px;top:7px}
+.army{flex-wrap:wrap}.fight .army{flex-wrap:nowrap}
+.ware .need{border-top:0;padding-top:0;margin-top:6px}.ware .need .btn.small.slim{grid-column:auto;grid-row:auto;flex:none;max-width:none;min-height:40px;padding:4px 12px;font-size:14px}
+.ware.owned .btn.small.buy:not([aria-disabled]),.ware.off .btn.small.buy:not([aria-disabled]){background:var(--red);color:#FFF8E6;box-shadow:0 3px 0 var(--red-deep)}
+.ware .btn.small.buy[aria-disabled]{background:var(--wood-shade);color:#3D4A46;box-shadow:inset 0 0 0 2px var(--wood-edge)}
+
+.fight .msg.quiet{display:none}
+@media (max-width:359px){.fight .gains{gap:4px}.fight .gain{font-size:13px;gap:3px;padding:2px 7px 2px 4px;min-height:28px}.fight .gain .badge{width:22px;height:22px}.fight .gain .wp-timber{width:17px;height:17px}}
+@media (max-height:600px){.gained .notes{display:none}}

@@ -220,10 +220,9 @@ Object.assign(WP_WORDS.ui, {
 
   // strength
   strengthOf: 'Your {piece}: strength {left} of {max}',
-  capturedFirst: 'Captured. It loses 1 strength, unless your next move takes a piece worth as much.',
-  capturedGone: 'Captured at strength 1. Take a piece worth as much next move, or it is gone.',
-  fairTrade: 'Fair trade. You got full value for your {piece}, so it keeps its strength.',
-  keptWhole: 'You gave mate right after losing your {piece}, so it keeps its strength.',
+  capturedFirst: 'Captured. It sits out this fight and comes back 1 strength weaker.',
+  capturedGone: 'Captured at strength 1. That was its last, so it leaves the run.',
+  fairTrade: 'Fair trade. Full value for your {piece}, but it still loses 1 strength.',
   weaker: 'Your {piece} comes back next fight one weaker, at strength {left}.',
   gone: 'Your {piece} was captured at strength 1. It is out of this run.',
   promotedBack: 'Your promoted pawn is a pawn again. The long walk earned it strength {left}.',
@@ -280,9 +279,9 @@ Object.assign(WP_WORDS.ui, {
   puzzleName: 'Puzzle bench',
   dungeonName: 'Dungeon',
   payEasy: 'Pays 1 strength and a card: {minor}, pawn or habit.',
-  payHard: 'Pays 2 strength and a strong card: knight, bishop or rook.',
+  payHard: 'Pays 1 strength and a strong card: knight, bishop or rook.',
   payPuzzle: 'Pays 2 strength and a habit or pawn. Fall short: a piece loses 1.',
-  payDungeon: 'Pays 2 strength and a strong card between games. Win both: a new area.',
+  payDungeon: 'Pays 1 strength and a strong card between games. Win both: a new area.',
   dungeonWaits: '{n} full games in a row, each keeper stronger than the last.',
   walkHere: 'Walk here',
   placeDone: 'You have been here.',
@@ -325,14 +324,14 @@ Object.assign(WP_WORDS.ui, {
     'You win a fight by checkmate, or by a rout: taking every enemy piece except the king.',
     'You lose a fight if you are checkmated or only your king is left. That ends the run, and runs are meant to end. You go back to the world, and the next run draws a new map.',
     'A run walks up the map, one place per row, five rows. Where the path forks you choose: an easy fight, a hard fight or a puzzle bench.',
-    'An easy fight pays 1 strength and a card. A hard fight pays 2 strength and a strong card. A puzzle bench pays 2 strength and a habit or a pawn.',
+    'An easy fight pays 1 strength and a card. A hard fight pays 1 strength and a strong card. A puzzle bench pays 2 strength and a habit or a pawn.',
     'Every piece starts at strength 1, or 2 with the workshop\'s brass, and can grow to 3. A capture costs 1. At strength 1 the piece is gone for the run. Otherwise it sits out the fight and returns weaker.',
-    'A fair trade costs nothing: take a piece worth as much or more on your move just before or after, or give mate within three moves.',
-    'Every path ends at the dungeon: full games on home squares, each stronger than the last. Between games you get 2 strength and a strong card. Win them all and the next area opens.',
-    'Stalemate, the same position three times, or running out of moves is a draw. You walk on with no reward, but a dungeon game is played again.',
+    'A fair trade is losing a piece and taking one worth as much or more, just before or after. Sound chess, yet it costs 1 strength.',
+    'Every path ends at the dungeon: full games on home squares, each stronger than the last. Between games you get 1 strength and a strong card. Win them all and the next area opens.',
+    'Stalemate, the same board three times, or no winner in 50 of your moves (60 in a dungeon) is a draw. No reward, and a dungeon game is played again.',
     'A puzzle bench has three boards and two tries each. Solve two to pass. Fall short and a piece you choose loses 1 strength.',
-    'Every run starts and ends on the world map. Each place you win sends timber home, win or lose the run. At the workshop, timber buys a better start for good.',
-    'A Mark is a skill shown in fights you win, such as a fork or a fair trade. Each thing at the workshop needs its Mark, and a new Mark pays extra timber.',
+    'Timber: 1 for each fight or puzzle bench won, 4 for each dungeon game, 5 more for clearing the dungeon, 1 for a sound move in the lesson after a loss. It is yours win or lose, and buys a better start at the workshop.',
+    'A Mark is a feat of play, such as a fork or a win with no piece lost. Each is earned once, over any number of runs, and pays 3 to 10 timber.',
     'Worth: pawn 1, knight 3, bishop 3, rook 5, queen 9. A pawn that reaches the far row is a stronger piece for that fight, then a pawn again with 1 more strength.'
   ]
 });
@@ -348,7 +347,7 @@ WP_WORDS.places = {
   ferret: { name: 'The long hedge', line: '{list} A bishop slips along diagonals, as far as the gap runs.' },
   pair: { name: 'The crossroads', line: '{list} One jumps and one slides. Look twice before you set a piece down.' },
   orchard: { name: 'The orchard', line: '{list} The bishop looks down the long rows between the trees.' },
-  pair2: { name: 'The cider press', line: '{list} A small army that works together. Trade when the trade is fair.' },
+  pair2: { name: 'The cider press', line: '{list} A small army that works together. Trade only when it pays.' },
   cart: { name: 'The hay cart', line: '{list} A rook rolls straight along rows and columns. Stay out of its lane.' },
   // hard fights, rows 1 to 5
   colt3: { name: 'The wild colt', line: '{list} Sharper than it looks. It finds any piece that nothing guards.' },
@@ -371,7 +370,7 @@ WP_WORDS.areas = {
   1: {
     name: 'The Home Fields',
     line: 'Behind the workshop: hen runs, an orchard, a mill, and the tithe barn on the hill.',
-    intro: 'Four pieces are not a set. The wood for the rest is stacked in the tithe barn, and the walnut set keeps the door.',
+    intro: 'Your set starts small. The wood for the rest is stacked in the tithe barn, and the walnut set keeps the door.',
     dungeon: 'The Tithe Barn',
     dungeonAt: 'the Tithe Barn',
     cleared: 'The barn is yours, and so is the seasoned lime stacked inside. At the back, a small door opens on the trees.'
@@ -466,7 +465,7 @@ WP_WORDS.ideas = {
   },
   trade: {
     title: 'A fair trade',
-    text: 'Your knight can take their bishop, and their pawn takes back. Knight and bishop are worth the same, so that is a fair trade: your knight leaves the fight but keeps its strength.',
+    text: 'Your knight can take their bishop, and their pawn takes back. Knight and bishop are worth the same, so that is a fair trade. It still costs your knight 1 strength, so trade when it helps you win.',
     fen: '4k3/8/3p4/4b3/8/3N4/8/4K3 w - - 0 1',
     marks: [{ sq: 'e5', kind: 'target' }],
     arrows: [['d3', 'e5'], ['d6', 'e5']]
@@ -515,19 +514,17 @@ Object.assign(WP_WORDS.ui, {
   runTimber: '{n} timber came home from this run. Spend it at the workshop.',
   runTimber0: 'No timber came home this time. It is paid from the first place you win.',
   nextGoalNew: 'You know the moves now. Tap The Home Fields to start your first run.',
-  marksWon: 'New Mark: {name}. It pays {n} extra timber.',
+  marksWon: 'New Mark: {name}. It pays {n} timber.',
 
   // the workshop
-  wsLine: 'The carver\'s bench. Timber buys a better start for every run, and what you buy is kept.',
+  wsLine: 'The carver\'s bench. Timber buys pieces for good, up to a whole chess set.',
   wsTimber: '{n} timber on the bench',
   wsBuy: 'Buy: {n} timber',
   wsShort: '{n} more timber needed',
-  wsNeeds: 'Mark needed',
   wsProgress: '{i} of {n}',
   wsTaken: 'Comes on every run',
   wsLeft: 'Left at home',
-  wsLimit: 'At most two extra pieces come along on a run. Leave one at home to take another.',
-  wsWon: 'Mark earned',
+  wsLimit: 'Everything you buy comes along on every run. Tap one to leave it at home.',
   wsBought: 'Yours for good: {name}.',
   wsGift: 'The carver kept count. Your earlier runs left {n} timber on the bench.',
 
@@ -574,22 +571,33 @@ WP_WORDS.spots = {
   later: { shut: 'Not cut yet. Nobody has come back to say what is there.' }
 };
 
-// things the workshop sells. Each lasts for every run once bought.
+// things the workshop sells, for timber alone. Each lasts for every run once bought.
 WP_WORDS.items = {
-  pawn: { name: 'One more pawn', line: 'Start each run with one more pawn.' },
-  bishop: { name: 'A bishop from the start', line: 'Start each run with a bishop. It slides along diagonals.' },
-  knight: { name: 'A knight from the start', line: 'Start each run with a knight. It jumps in an L, over anything.' },
+  pawn: { name: 'Pawns', line: 'Each one adds a pawn to every run.' },
+  bishop: { name: 'Bishops', line: 'Adds a bishop to every run. It slides along diagonals.' },
+  knight: { name: 'Knights', line: 'Adds a knight to every run. It jumps in an L, over anything.' },
+  rook: { name: 'A second rook', line: 'Adds a second rook to every run. It slides along rows and columns.' },
+  queen: { name: 'The queen', line: 'Adds the queen to every run. It slides straight or diagonally, any distance.' },
   band: { name: 'Brass for every piece', line: 'Every piece joins a run at strength 2, not 1, so one capture does not remove it.' },
   habit: { name: 'Danger tint, every run', line: 'Start each run with Danger tint, which shades every square the enemy attacks.' }
 };
 
-// Marks: skills shown in fights you win. Each workshop item needs one.
+// Marks: accomplishments. Each is earned once and pays timber.
 WP_WORDS.marks = {
-  promote: { name: 'The Long Walk', line: 'In a fight you win, walk a pawn to the far row. It becomes a stronger piece there.' },
+  promote: { name: 'The Long Walk', line: 'In a fight you win, walk a pawn to the far row.' },
+  whole: { name: 'Not a Splinter', line: 'Win a fight without losing a piece.' },
+  castle: { name: 'The Safe Corner', line: 'Castle in a fight you win.' },
+  swift: { name: 'Short Work', line: 'Win a fight within 12 of your moves.' },
+  plain: { name: 'Plain Play', line: 'Win a fight with no habit used: no take back, tint and marks off.' },
+  bench: { name: 'The Clean Bench', line: 'Solve all 3 boards at one puzzle bench.' },
   bishop: { name: 'The Long Diagonal', line: 'Win 3 fights in which your bishop took a piece.' },
-  fork: { name: 'The Fork', line: 'In fights you win, 3 times: your knight attacks two at once, such as king and rook.' },
-  plain: { name: 'Plain Play', line: 'Win a fight with no habit used: no take back, and the tint and marks switched off.' },
-  trade: { name: 'The Fair Trade', line: 'In fights you win, 5 fair trades: lose a piece and take one worth as much.' }
+  fork: { name: 'The Fork', line: 'In fights you win, 3 times: your knight attacks two pieces at once.' },
+  trade: { name: 'The Fair Trade', line: 'In fights you win, 5 fair trades: lose a piece, take one worth as much.' },
+  mate: { name: 'The Clean Cut', line: 'Win 3 fights by checkmate, not by a rout.' },
+  sound: { name: 'Measure Twice', line: '3 times, find a sound move in the lesson after a loss.' },
+  hard: { name: 'Against the Grain', line: 'Win 5 hard fights.' },
+  keeper: { name: 'The Barn Key', line: 'Win a game in a dungeon.' },
+  clear: { name: 'The Open Barn', line: 'Clear a dungeon: win every game in it.' }
 };
 
 // chess words, in the order a beginner meets them
@@ -603,13 +611,13 @@ WP_WORDS.glossary = [
   ['stalemate', 'The side to move is not in check but has no move it may make. The fight is a draw.'],
   ['fork', 'One piece attacks two at once. Only one of them can move away in a single turn.'],
   ['worth', 'Pawn 1, knight 3, bishop 3, rook 5, queen 9. The king has no number: lose it and you lose.'],
-  ['fair trade', 'You lose a piece and take one worth as much or more. Your piece keeps its strength.'],
+  ['fair trade', 'You lose a piece and take one worth as much or more. It still costs 1 strength.'],
   ['castling', 'One move for two pieces: the king slides two squares toward a rook, which hops over it.'],
   ['promotion', 'A pawn that reaches the far row becomes a stronger piece, most often a queen.'],
-  ['strength', 'From 1 to 3. A capture costs a piece 1 strength. Captured at strength 1, it leaves the run.'],
+  ['strength', 'From 1 to 3. Every capture costs a piece 1, fair trade or not. At 1, it leaves the run.'],
   ['habit', 'A small helper you carry through a run, such as one take back in every fight.'],
-  ['timber', 'Wood your runs send home. At the workshop it buys a better start, for good.'],
-  ['Mark', 'A skill you have shown in fights you won. Each thing at the workshop needs its Mark.']
+  ['timber', 'Wood your runs send home, won or lost. The workshop sells pieces for it.'],
+  ['Mark', 'A feat of play, earned once over any number of runs. It pays 3 to 10 timber.']
 ];
 
 // a practice board the first time this kind of piece turns up, yours or theirs
@@ -625,3 +633,29 @@ WP_WORDS.meet = {
     done: 'A bishop move. This one lives on the dark squares and can never touch a piece on a light one.',
     goal: { type: 'captureAll' } }
 };
+
+// ---- timber you can see, the marks sheet, and the sheet about changed rules (round 4) ----
+Object.assign(WP_WORDS.ui, {
+  wsNext: '{have} of {max}. Next: {n} timber',
+  wsBuyMore: 'Buy another: {n}',
+  wsHave: '{have} of {max} yours',
+  timberHow: 'How timber is earned',
+  timberHowLine: 'Win or lose, the timber is yours. It goes to the bench when the run ends.',
+  timberRows: { place: 'Each fight or puzzle bench won', game: 'Each dungeon game won', clear: 'Clearing the dungeon', mark: 'Each new Mark, by how hard it is', sound: 'A sound move in the lesson after a loss' },
+  timberFor: { place: 'Fights and benches won: {n}', game: 'Dungeon games won: {n}', clear: 'Dungeon cleared', sound: 'Sound move in the lesson' },
+  timberSoFar: '{n} timber earned this run',
+  timberRun: '{n} this run',
+  markEarned: 'New Mark: {name}, {n} timber',
+  rulesTunedTitle: 'The rules were planed down',
+  marksTitle: 'Marks',
+  marksLine: 'Each Mark is earned once, over as many runs as it takes, and pays timber.',
+  marksOpen: 'Marks: {i} of {n}',
+  marksDone: 'Earned',
+  markPays: '{n} timber',
+  markGift: 'The carver went back over your old runs. They had earned some of the new Marks: {n} timber.',
+  rulesTuned: 'Every capture now costs a piece 1 strength, even a fair trade. Most places pay 1 strength, and a puzzle bench pays 2. The first dungeon is a little gentler, fights run 50 moves, and every piece you own may come along. At the workshop timber is all you need, and Marks pay you timber instead of locking things.',
+  gain: '+{n} timber',
+  tallyTitle: 'What this run earned',
+  tallyTotal: 'In all',
+  tallyMark: 'Mark: {name}'
+});

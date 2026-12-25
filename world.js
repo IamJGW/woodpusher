@@ -253,7 +253,53 @@
     bishop: function (a, b) { return at(6, 7, .36, '<path d="' + PB + '" fill="' + b + '" stroke="' + a + '" stroke-width="7.5" stroke-linejoin="round"/><path d="M58 25L48 37" stroke="' + a + '" stroke-width="5" stroke-linecap="round"/>'); },
     fork: function (a, b) { return '<path d="M24 38V27M24 27L15 18M24 27L33 18" fill="none" stroke="' + a + '" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/><circle cx="14" cy="14" r="4.4" fill="' + b + '" stroke="' + a + '" stroke-width="2.6"/><circle cx="34" cy="14" r="4.4" fill="' + b + '" stroke="' + a + '" stroke-width="2.6"/>'; },
     plain: function (a, b) { return '<path d="M12 15H36V33H12Z" fill="' + b + '" stroke="' + a + '" stroke-width="2.8" stroke-linejoin="round"/><path d="M16 21Q24 18 32 21M16 27Q24 24 32 27" fill="none" stroke="' + a + '" stroke-width="1.8" stroke-linecap="round"/>'; },
-    trade: function (a) { return '<path d="M13 19H34M29 13L35 19L29 25M35 30H14M19 24L13 30L19 36" fill="none" stroke="' + a + '" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'; }
+    trade: function (a) { return '<path d="M13 19H34M29 13L35 19L29 25M35 30H14M19 24L13 30L19 36" fill="none" stroke="' + a + '" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>'; },
+    keeper: function (a, b) {
+      return '<path d="M24 20.5V37M24 30.5H30.5M24 36.5H32" fill="none" stroke="' + a + '" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>' +
+        '<circle cx="24" cy="14" r="6.6" fill="' + b + '" stroke="' + a + '" stroke-width="3.4"/>';
+    },
+    // checkmate: a king tipping over, nothing else in the way
+    mate: function (a, b) {
+      return at(23.5, 24.5, .82, '<path d="M-10 -8L-4.5 -3.5L0 -8.5L4.5 -3.5L10 -8L6.5 6H10.5V12.5H-10.5V6H-6.5Z" fill="' + b + '" stroke="' + a + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+        '<path d="M0 -12V-21M-4 -17H4" fill="none" stroke="' + a + '" stroke-width="3.2" stroke-linecap="round"/>', 15) +
+        '<path d="M10 39.5H38" fill="none" stroke="' + a + '" stroke-width="3.4" stroke-linecap="round"/>';
+    },
+    // the dungeon cleared: a barn with its door standing open
+    clear: function (a, b) {
+      return '<path d="M10 38V19L24 9L38 19V38Z" fill="' + b + '" stroke="' + a + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M19 38V24H29V38Z" fill="' + a + '" stroke="' + a + '" stroke-width="2.6" stroke-linejoin="round"/>';
+    },
+    // a puzzle bench: three boards, all solved
+    bench: function (a, b) {
+      return '<path d="M18 10H30V22H18ZM10 26H22V38H10ZM26 26H38V38H26Z" fill="' + b + '" stroke="' + a + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+        '<path d="M21 16L23.3 18.4L27.2 13.6M13 32L15.3 34.4L19.2 29.6M29 32L31.3 34.4L35.2 29.6" fill="none" stroke="' + a + '" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>';
+    },
+    // nothing lost: a shield
+    whole: function (a, b) {
+      return '<path d="M24 9L36.5 13V23.5C36.5 31 31.5 36 24 39.5C16.5 36 11.5 31 11.5 23.5V13Z" fill="' + b + '" stroke="' + a + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+        '<path d="M24 14.5V33.5" fill="none" stroke="' + a + '" stroke-width="2.2" stroke-linecap="round"/>';
+    },
+    // hard fights: the jagged star of the map's hard sign
+    hard: function (a, b) {
+      return at(24, 24.5, .88, '<path d="M0 -17L3.6 -8.7L11.3 -13.4L9.2 -4.6L18 -3.6L11.2 2L16.6 9L7.8 8.2L6.6 17L0 11L-6.6 17L-7.8 8.2L-16.6 9L-11.2 2L-18 -3.6L-9.2 -4.6L-11.3 -13.4L-3.6 -8.7Z" fill="' + b + '" stroke="' + a + '" stroke-width="3.1" stroke-linejoin="round"/>' +
+        '<circle cx="0" cy="0" r="3.4" fill="' + a + '"/>');
+    },
+    // a sound move: a carpenter's square, and a tick
+    sound: function (a, b) {
+      return '<path d="M11 10H18.5V30.5H38V38H11Z" fill="' + b + '" stroke="' + a + '" stroke-width="3" stroke-linejoin="round"/>' +
+        '<path d="M24 18.5L28.5 23L37 11.5" fill="none" stroke="' + a + '" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/>';
+    },
+    // a quick win: a clock that has hardly started
+    swift: function (a, b) {
+      return '<circle cx="24" cy="25.5" r="12.5" fill="' + b + '" stroke="' + a + '" stroke-width="3.2"/>' +
+        '<path d="M24 13V8.5M20 8H28" fill="none" stroke="' + a + '" stroke-width="3" stroke-linecap="round"/>' +
+        '<path d="M24 18.5V25.5L29.5 28.5" fill="none" stroke="' + a + '" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>';
+    },
+    // castling: a rook, and the hop over
+    castle: function (a, b) {
+      return '<path d="M15 20H19.6V23H22V20H26V23H28.4V20H33V27.5L30.5 29.5V34L34 36V39.5H14V36L17.5 34V29.5L15 27.5Z" fill="' + b + '" stroke="' + a + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+        '<path d="M12 17Q23 6.5 34 14.5M35 8.4V15.2H28.2" fill="none" stroke="' + a + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
+    }
   };
   function mark(id, won) {
     var g = GLY[id] || GLY.plain;
@@ -266,7 +312,7 @@
   function use(t, X, Y, w) { return '<use href="#wp-w-' + t + '" x="' + X + '" y="' + Y + '" width="' + w + '" height="' + w + '"/>'; }
   function plus() { return '<circle cx="56" cy="17" r="11" fill="' + BRASS + '" stroke="' + BL + '" stroke-width="3"/><path d="M56 11V23M50 17H62" stroke="' + BL + '" stroke-width="3.6" stroke-linecap="round"/>'; }
   function item(id) {
-    var A = globalThis.WP_ART, s = '<svg class="wp-item" viewBox="0 0 72 72" aria-hidden="true">', t = { pawn: 'P', bishop: 'B', knight: 'N' }[id];
+    var A = globalThis.WP_ART, s = '<svg class="wp-item" viewBox="0 0 72 72" aria-hidden="true">', t = { pawn: 'P', bishop: 'B', knight: 'N', rook: 'R', queen: 'Q' }[id];
     if (t) s += use(t, 2, 6, 64) + plus();
     else if (id === 'band') s += use('R', 4, 4, 66) + (A && A.bands ? at(4, 4, .66, A.bands('R', 1)) : '');
     else s += A && A.emblem ? A.emblem('danger').replace('<svg class="wp-svg wp-emblem"', '<svg x="4" y="4" width="64" height="64"') : '';

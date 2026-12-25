@@ -10,7 +10,7 @@
   const btn = (id, text, cls) => '<button class="btn ' + (cls || '') + '" data-a="' + id + '">' + esc(text) + '</button>';
 
   // ---- state. Everything needed to carry on is in S, saved after every change. ----
-  const fresh = () => ({ v: 2, rev: 0, screen: 'title', prof: { knows: false, pro: 0, proDone: false, test: null, road2: false, road: 1, runs: 0, best: 0, seen: {}, cleared: {}, tint: true, loose: true, puzzles: [], coach: false, timber: 0, marks: {}, owned: {}, left: {} }, run: null, logs: [], opens: [] });
+  const fresh = () => ({ v: 2, rev: 0, screen: 'title', prof: { knows: false, pro: 0, proDone: false, test: null, road2: false, road: 1, runs: 0, best: 0, seen: {}, cleared: {}, tint: true, loose: true, puzzles: [], coach: false, timber: 0, marks: {}, owned: {}, have: {}, left: {}, round: 4 }, run: null, logs: [], opens: [] });
   let S = fresh(), stamp = 0, touched = false, B = null;       // stamp changes with every screen, so late answers are dropped
   const save = soon => { touched = true; WP_STORE.save(S, soon); };
 
@@ -26,7 +26,10 @@
 
   // ---- small pieces of html ----
   const says = (p, left) => esc(fill(U.strengthOf, { piece: name(p.t), left: left == null ? p.s : left, max: G.MAX_STRENGTH }));
-  const unit = (p, cls, o) => '<div class="unit' + (cls ? ' ' + cls : '') + '" data-id="' + p.id + '" role="img" aria-label="' + says(p) + '">' + A.piece(p.t, 'w', Object.assign({ strength: p.s }, o)) + A.pips(p.s, G.MAX_STRENGTH) + '</div>';
+  const unit = (p, cls, o) => '<div class="unit' + (cls ? ' ' + cls : '') + (o && o.n > 1 ? ' stack' : '') + '" data-id="' + p.id + '" role="img" aria-label="' + says(p) + '">' + A.piece(p.t, 'w', Object.assign({ strength: p.s }, o)) + A.pips(p.s, G.MAX_STRENGTH) + (o && o.n > 1 ? '<b class="times">&times;' + o.n + '</b>' : '') + '</div>';
+  // More than nine pieces: the same kind at the same strength stands together with a count. [[piece, how many], ...]
+  const stacks = l => { if (l.length < 10) return l.map(p => [p, 1]); const m = new Map(); for (const p of l) { const k = p.t + p.s; if (m.has(k)) m.get(k)[1]++; else m.set(k, [p, 1]); } return [...m.values()].sort((a, b) => 'QRBNP'.indexOf(a[0].t) - 'QRBNP'.indexOf(b[0].t) || b[0].s - a[0].s); };
+  const unitsOf = l => stacks(l).map(x => unit(x[0], '', { n: x[1] })).join('');
   const strip = done => '<div class="stripbox">' + WP_MAP.strip(modelOf(S.run, done)) + '</div>';
   const bar = done => '<header class="bar">' + strip(done) + '<button class="iconbtn" data-a="menu">' + esc(U.menu) + '</button></header>';
   const placeText = (area, stop) => { const n = G.AREAS[area].rows; return stop > n ? fill(U.placeDungeon, { name: W.areas[area].dungeonAt, i: stop - n }) : fill(U.placeRow, { i: stop, n }); };
@@ -41,7 +44,7 @@
       state: run.path.includes(p.id) ? (p.id === here && !inD ? 'now' : 'done') : open.has(p.id) ? 'open' : reach.has(p.id) ? 'ahead' : 'shut' }))),
       dungeon: { id: 0, state: inD ? 'now' : open.has(0) ? 'open' : 'ahead', games: G.gamesOf(run), won: inD ? G.gameNo(run) - (done ? 0 : 1) : 0, label: U.dungeonName + ': ' + W.areas[run.area].dungeon } };
   }
-  const noteText = n => fill({ weaker: U.weaker, gone: U.gone, fair: U.fairTrade, won: U.keptWhole, promotedBack: U.promotedBack, promotedFull: U.promotedFull }[n.k], { piece: name(n.t), left: n.left });
+  const noteText = n => fill({ weaker: U.weaker, gone: U.gone, promotedBack: U.promotedBack, promotedFull: U.promotedFull }[n.k], { piece: name(n.t), left: n.left });
   const NUM = ['', 'a', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight'];
   function listOf(army) {                                     // 'NBPPP' -> 'A knight, a bishop and three pawns.'
     const c = [...'QRBNP'].map(t => [t, army.split(t).length - 1]).filter(x => x[1]).map(([t, n]) => NUM[n] + ' ' + name(t) + (n > 1 ? 's' : ''));
@@ -50,7 +53,15 @@
   function show(cls, html) { stamp++; if (B && B.close) B.close(); B = null; root.innerHTML = '<main class="screen ' + cls + ' fx-in">' + html + '</main>'; return stamp; }
   function say(text, kind) { const m = $('.msg'); if (!m) return; m.className = 'msg ' + (kind || 'turn'); m.firstElementChild.textContent = text; }
   const once = k => { if (S.prof.seen[k]) return false; S.prof.seen[k] = 1; return true; };
-  const army = extra => '<div class="army">' + S.run.army.map(p => unit(p, extra ? extra(p) : '')).join('') + '</div>';
+  const army = () => '<div class="army">' + unitsOf(S.run.army) + '</div>';
+  // ---- timber, shown when it is earned ----
+  const chip = (n, text) => '<span class="gain">' + WP_WORLD.timber() + '<b>' + esc(text || fill(U.gain, { n })) + '</b></span>';
+  const markChip = (k, i, all) => { const t = esc(fill(U.markEarned, { name: W.marks[k].name, n: G.MARKS[k][1] })); return '<span class="gain mk" role="img" aria-label="' + t + '"><span class="badge">' + WP_WORLD.mark(k, true) + '</span><b>' + (all.length > 1 ? '' : esc(W.marks[k].name) + ' ') + '+' + G.MARKS[k][1] + '</b></span>'; };   // several at once: badges and numbers, their names come in the tally
+  // the Marks that the last place on this log completed
+  const lastMarks = r => { const before = G.marksWon(S.prof.marks, Object.assign({}, r.log, { stops: r.log.stops.slice(0, -1) })); return G.marksWon(S.prof.marks, r.log).filter(k => !before.includes(k)); };
+  const gainsOf = r => { const n = G.earned(r.log.stops[r.log.stops.length - 1]); return n ? '<div class="gains fx-gainrow">' + chip(n) + (r.marked ? [] : lastMarks(r)).map(markChip).join('') + '</div>' : ''; };
+  // what a finished run earned, line by line: places, dungeon games, Marks, and the sum
+  const tallyRows = (lines, marks) => { let sum = 0; const row = (t, n, art) => { sum += n; return '<li>' + (art || '') + '<span>' + esc(t) + '</span><b>' + n + '</b></li>'; }; const h = lines.map(l => row(fill(U.timberFor[l[0]], { n: l[1] }), l[2])).concat(marks.map(k => row(fill(U.tallyMark, { name: W.marks[k].name }), G.MARKS[k][1], '<span class="badge">' + WP_WORLD.mark(k, true) + '</span>'))).join(''); return '<ul class="tally">' + h + '<li class="sum"><span>' + esc(U.tallyTotal) + '</span>' + WP_WORLD.timber() + '<b>' + sum + '</b></li></ul>'; };
   const savedLine = () => ({ account: U.saveAccount, device: U.saveDevice, none: U.saveNone })[WP_STORE.mode()];
 
   // ---- a sheet over the screen ----
@@ -66,11 +77,11 @@
     if (sheet.acts && now() - sheet.at < 300) return;          // the tap that opened a sheet must not also press it
     if (id === 'shut') { if (!sheet.acts || !sheet.acts.stay) closeSheet(); return; }
     if (sheet.acts && b.closest('.sheet')) { const f = sheet.acts[id]; if (f) f(b); return; }
-    if (id === 'menu') return menu(); if (acts[id]) acts[id](b);
+    if (id === 'menu') return menu(); if (id === 'timber') return timberSheet(); if (acts[id]) acts[id](b);
   });
 
   // ================= the world: the front page, and where every run starts and ends =================
-  const pill = gain => '<span class="timber' + (gain ? ' fx-gain' : '') + '" role="img" aria-label="' + esc(fill(U.timberN, { n: S.prof.timber })) + '">' + WP_WORLD.timber() + '<b>' + S.prof.timber + '</b></span>';
+  const pill = gain => '<button class="timber' + (gain ? ' fx-gain' : '') + '" data-a="timber" aria-label="' + esc(fill(U.timberN, { n: S.prof.timber }) + '. ' + U.timberHow) + '">' + WP_WORLD.timber() + '<b>' + S.prof.timber + '</b></button>';
   function title(aim) {
     S.screen = 'title'; const p = S.prof, first = !p.runs && !p.proDone && !p.knows, on = S.run && !S.run.done, done = p.cleared[1], news = p.news; let pick = null;
     const at = { workshop: 'open', yard: 'open', area1: done ? 'cleared' : 'open', area2: done ? 'sketch' : 'shut', area3: 'shut', area4: 'shut', area5: 'shut' }, nameOf = id => W.spots[id] && W.spots[id].name ? W.spots[id].name : id === 'area1' || (id === 'area2' && done) ? W.areas[+id[4]].name : '';
@@ -91,36 +102,53 @@
     look(aim || 'area1');
     if (news) { delete p.news; save(); }
     if (p.notice) return sheet('<h2>' + esc(U.rulesChangedTitle) + '</h2><p class="sub">' + esc(changed(p.notice)) + '</p><div class="foot flat">' + btn('ok', U.gotIt) + '</div>', { stay: 1, ok: () => { delete p.notice; save(); closeSheet(); } });
+    if (p.tuned) return tunedSheet();
     if (first) return sheet('<div class="card goal"><h2>' + esc(U.goalTitle) + '</h2>' + U.goalLines.map(t => '<p>' + esc(t) + '</p>').join('') + '</div><div class="foot flat">' + btn('ok', U.begin) + '</div>', { stay: 1, ok: howStart });
-    if (news && news.marks && news.marks.length) return sheet('<div class="marknews">' + news.marks.map(k => '<div class="won"><span class="badge">' + WP_WORLD.mark(k, true) + '</span><p>' + esc(fill(U.marksWon, { name: W.marks[k].name, n: G.TIMBER.mark })) + '</p></div>').join('') + '</div><div class="foot flat">' + btn('ok', U.gotIt) + '</div>', { stay: 1, ok: closeSheet });
+    if (news && news.lines && (news.lines.length || news.marks.length)) return sheet('<h2>' + esc(U.tallyTitle) + '</h2>' + tallyRows(news.lines, news.marks) + '<div class="foot flat">' + btn('ok', U.gotIt) + btn('shop', U.enterWorkshop, 'quiet') + '</div>', { stay: 1, ok: closeSheet, shop: () => workshop() });
     if (p.gift) sheet('<p class="gift">' + esc(fill(U.wsGift, { n: p.gift })) + '</p><div class="foot flat">' + btn('shop', U.enterWorkshop) + btn('ok', U.close, 'quiet') + '</div>', { stay: 1, ok: () => { delete p.gift; save(); closeSheet(); }, shop: () => { delete p.gift; save(); workshop(); } });
   }
+  // once, for someone who played before the rules of round 4
+  function tunedSheet() { const p = S.prof, n = p.markGift; sheet('<h2>' + esc(U.rulesTunedTitle) + '</h2><p class="sub">' + esc(U.rulesTuned) + '</p>' + (n ? '<p class="gift">' + esc(fill(U.markGift, { n })) + '</p>' : '') + '<div class="foot flat">' + btn('ok', U.gotIt) + '</div>', { stay: 1, ok: () => { delete p.tuned; delete p.markGift; save(); closeSheet(); } }); }
   function howStart() { sheet('<h2>' + esc(U.howStart) + '</h2><div class="foot flat">' + btn('new', U.newToChess) + btn('know', U.knowChess, 'quiet') + '</div>', { stay: 1, new: learn, know: () => { S.prof.coach = false; testIntro(); } }); }
   function learn() { const p = S.prof; p.coach = true; p.test = null; p.pro = p.proDone ? 0 : p.pro; S.screen = 'prologue'; save(); prologue(); }
 
-  // ================= the workshop: timber buys a better start, and each thing needs its Mark =================
-  const pieceItems = p => Object.keys(G.ITEMS).filter(k => G.ITEMS[k].piece && p.owned[k] && !p.left[k]);
-  const kitOf = p => Object.keys(G.ITEMS).filter(k => p.owned[k] && !p.left[k]);
+  // ================= the workshop: timber buys a better start. Marks pay timber and lock nothing =================
+  const haveOf = (p, k) => p.owned[k] ? Math.min(G.maxOf(k), (p.have || {})[k] || 1) : 0;
+  const kitOf = p => Object.keys(G.ITEMS).filter(k => p.owned[k] && !p.left[k]).flatMap(k => Array(haveOf(p, k)).fill(k));
+  const marksIn = p => Object.keys(G.MARKS).filter(k => (p.marks[k] || 0) >= G.MARKS[k][0]);
   function workshop(word) {
     S.screen = 'title'; const p = S.prof;
     const ware = k => {
-      const I = G.ITEMS[k], m = I.mark, n = Math.min(p.marks[m] || 0, G.MARKS[m]), won = n >= G.MARKS[m], own = p.owned[k], rich = p.timber >= I.cost, cls = own ? (p.left[k] ? 'off' : 'owned') : won && rich ? 'ready' : 'short';
-      const label = own ? (p.left[k] ? U.wsLeft : U.wsTaken) : won && !rich ? fill(U.wsShort, { n: I.cost - p.timber }) : fill(U.wsBuy, { n: I.cost });
-      return '<article class="ware ' + cls + '"><span class="art">' + WP_WORLD.item(k) + '</span><div class="body"><h3>' + esc(W.items[k].name) + '</h3><p class="sub">' + esc(W.items[k].line) + '</p><div class="need"><span class="badge">' + WP_WORLD.mark(m, won) + '</span><span class="txt">' + (won ? esc(W.marks[m].name + ': ' + U.wsWon) : '<b>' + esc(W.marks[m].name) + '.</b> ' + esc(W.marks[m].line)) + '</span><span class="prog">' + esc(fill(U.wsProgress, { i: n, n: G.MARKS[m] })) + '</span></div></div><button class="btn small" data-a="ware" data-k="' + k + '"' + (own ? ' aria-pressed="' + !p.left[k] + '"' : won && rich ? '' : ' aria-disabled="true"') + '>' + esc(label) + '</button></article>';
+      const max = G.maxOf(k), n = haveOf(p, k), more = n < max, cost = G.costOf(k, n), rich = p.timber >= cost, cls = (n ? p.left[k] ? 'off' : 'owned' : rich ? 'ready' : 'short') + (more && rich ? ' can' : '');
+      const swap = extra => '<button class="btn small' + (extra || '') + '" data-a="bring" data-k="' + k + '" aria-pressed="' + !p.left[k] + '">' + esc(p.left[k] ? U.wsLeft : U.wsTaken) + '</button>';
+      const buy = '<button class="btn small buy" data-a="buy" data-k="' + k + '"' + (rich ? '' : ' aria-disabled="true"') + '>' + esc(rich ? fill(n ? U.wsBuyMore : U.wsBuy, { n: cost }) : fill(U.wsShort, { n: cost - p.timber })) + '</button>';
+      return '<article class="ware ' + cls + '"><span class="art">' + WP_WORLD.item(k) + '</span><div class="body"><h3>' + esc(W.items[k].name) + '</h3><p class="sub">' + esc(W.items[k].line) + '</p>' + (max > 1 && n ? '<div class="need"><span class="prog">' + esc(fill(U.wsHave, { have: n, max })) + '</span><span class="txt"></span>' + (more ? swap(' slim') : '') + '</div>' : '') + '</div>' + (more ? buy : swap()) + '</article>';
     };
     const y = $('.shelf') ? $('.shelf').scrollTop : 0;
-    show('workshop', '<header class="bar"><span class="h3">' + esc(W.spots.workshop.name) + '</span>' + pill() + '<button class="iconbtn" data-a="back">' + esc(U.back) + '</button></header><div class="scene">' + WP_WORLD.scene('workshop') + '</div><div class="pad head"><p class="sub" aria-live="polite">' + esc(word || U.wsLine) + '</p></div><div class="shelf">' + Object.keys(G.ITEMS).map(ware).join('') + '<p class="limit">' + esc(U.wsLimit) + '</p></div>'); $('.shelf').scrollTop = y;
-    acts = { back: () => title('workshop'), ware: b => {
-      const k = b.dataset.k, I = G.ITEMS[k], full = I.piece && pieceItems(p).length >= G.EXTRA; let say = null;
-      if (p.owned[k]) { if (p.left[k]) { if (full) say = U.wsLimit; else delete p.left[k]; } else p.left[k] = 1; }
-      else { const m = W.marks[I.mark]; if ((p.marks[I.mark] || 0) < G.MARKS[I.mark]) return workshop(U.wsNeeds + ': ' + m.name + '. ' + m.line); if (p.timber < I.cost) return workshop(fill(U.wsShort, { n: I.cost - p.timber }) + '.'); p.timber -= I.cost; p.owned[k] = now(); say = fill(U.wsBought, { name: W.items[k].name }); if (full) { p.left[k] = 1; say = U.wsLimit; } }
-      save(true); workshop(say); } };
+    show('workshop', '<header class="bar"><span class="h3">' + esc(W.spots.workshop.name) + '</span>' + pill() + '<button class="iconbtn" data-a="back">' + esc(U.back) + '</button></header><div class="scene">' + WP_WORLD.scene('workshop') + '</div><div class="pad head"><p class="sub" aria-live="polite">' + esc(word || U.wsLine) + '</p><div class="guides"><button class="btn quiet" data-a="marks">' + esc(fill(U.marksOpen, { i: marksIn(p).length, n: Object.keys(G.MARKS).length })) + '</button><button class="btn quiet" data-a="timber">' + esc(U.timberHow) + '</button></div></div><div class="shelf">' + Object.keys(G.ITEMS).map(ware).join('') + '<p class="limit">' + esc(U.wsLimit) + '</p></div>'); $('.shelf').scrollTop = y;
+    acts = { back: () => title('workshop'), marks: marksSheet,
+      bring: b => { const k = b.dataset.k; if (p.left[k]) delete p.left[k]; else p.left[k] = 1; save(true); workshop(); },
+      buy: b => {
+        const k = b.dataset.k, n = haveOf(p, k), cost = G.costOf(k, n); if (n >= G.maxOf(k)) return; if (p.timber < cost) return workshop(fill(U.wsShort, { n: cost - p.timber }) + '.');
+        p.timber -= cost; p.owned[k] = p.owned[k] || now(); p.have = Object.assign({}, p.have, { [k]: n + 1 }); delete p.left[k]; save(true); workshop(fill(U.wsBought, { name: W.items[k].name }));
+      } };
+  }
+  function marksSheet() {
+    const p = S.prof, won = marksIn(p), row = k => { const [need, pay] = G.MARKS[k], got = won.includes(k); return '<li class="' + (got ? 'won' : '') + '"><span class="badge">' + WP_WORLD.mark(k, got) + '</span><span class="txt"><b>' + esc(W.marks[k].name) + '</b><span>' + esc(W.marks[k].line) + '</span></span><span class="pay">' + (got ? '<i>' + esc(U.marksDone) + '</i>' : '<b>' + esc(fill(U.markPays, { n: pay })) + '</b>' + (need > 1 ? '<i>' + esc(fill(U.wsProgress, { i: Math.min(need, p.marks[k] || 0), n: need })) + '</i>' : '')) + '</span></li>'; };
+    const all = Object.keys(G.MARKS); sheet('<h2>' + esc(U.marksTitle) + '</h2><p class="sub">' + esc(U.marksLine) + '</p><ul class="marklist">' + all.filter(k => !won.includes(k)).concat(won).map(row).join('') + '</ul><div class="foot flat">' + btn('shut', U.gotIt) + '</div>', {});
+  }
+  // how timber is earned. The numbers come from the rules, so this page cannot fall out of step with them
+  function timberSheet() {
+    const T = G.TIMBER, pays = Object.values(G.MARKS).map(m => m[1]), rows = [['place', T.place], ['game', T.place + T.game], ['clear', '+' + T.clear], ['mark', Math.min(...pays) + ' to ' + Math.max(...pays)], ['sound', T.sound]];
+    sheet('<h2>' + esc(U.timberHow) + '</h2><p class="sub">' + esc(U.timberHowLine) + '</p><ul class="tally">' + rows.map(x => '<li><span>' + esc(U.timberRows[x[0]]) + '</span>' + WP_WORLD.timber() + '<b>' + x[1] + '</b></li>').join('') + '</ul><div class="foot flat">' + btn('shut', U.gotIt) + btn('marks', fill(U.marksOpen, { i: marksIn(S.prof).length, n: pays.length }), 'quiet') + '</div>', { marks: marksSheet });
   }
   // Timber and Marks from the run on screen, paid once. A sound move found in the lesson after a loss adds to it later.
   function bank() {
     const r = S.run, p = S.prof; if (!r || !r.done) return; const n = G.timberOf(r.log), more = n - (r.paid || 0), won = [];
-    if (!r.marked) { r.marked = true; const m = G.marksOf(r.log); for (const k in m) { const was = p.marks[k] || 0; p.marks[k] = was + m[k]; if (was < G.MARKS[k] && p.marks[k] >= G.MARKS[k]) { won.push(k); p.timber += G.TIMBER.mark; } } }
-    r.paid = n; p.timber += more; r.log.timber = n; const o = p.news || { marks: [] }; p.news = { n, marks: o.marks.concat(won) };
+    const count = m => { for (const k of G.marksWon(p.marks, m)) { won.push(k); p.timber += G.MARKS[k][1]; } const c = G.marksOf(m); for (const k in c) p.marks[k] = (p.marks[k] || 0) + c[k]; };
+    if (!r.marked) { r.marked = true; r.soundPaid = !!(r.log.lesson && r.log.lesson.ok); count(r.log); }
+    else if (!r.soundPaid && r.log.lesson && r.log.lesson.ok) { r.soundPaid = true; count({ stops: [], lesson: r.log.lesson }); }
+    r.paid = n; p.timber += more; r.log.timber = n; r.won = (r.won || []).concat(won); p.news = { n: n + r.won.reduce((a, k) => a + G.MARKS[k][1], 0), lines: G.timberLines(r.log), marks: r.won };
   }
 
   // ================= the practice yard: lessons, how the pieces move, words =================
@@ -288,15 +316,15 @@
   // ================= the map =================
   function map() {
     const r = S.run, area = W.areas[r.area], opts = G.options(r), first = !r.stop; let pick = -1;
-    show('mapview', bar() + '<p class="maphint">' + esc(first ? S.prof.coach && S.prof.runs < 4 ? U.mapHintNew : U.mapHintFirst : opts[0].kind === 'dungeon' ? U.mapHintKeep : U.mapHint) + '</p><div class="map">' + WP_MAP.draw(modelOf(r)) + '</div><section class="placecard none" aria-live="polite"></section>');
+    show('mapview', bar() + '<p class="maphint">' + esc(first ? S.prof.coach && S.prof.runs < 4 ? U.mapHintNew : U.mapHintFirst : opts[0].kind === 'dungeon' ? U.mapHintKeep : U.mapHint) + '</p><div class="map">' + (G.timberOf(r.log) ? '<div class="sofar">' + chip(0, fill(U.timberRun, { n: G.timberOf(r.log) })) + '</div>' : '') + WP_MAP.draw(modelOf(r)) + '</div><section class="placecard none" aria-live="polite"></section>');
     const card = (cls, html, go) => { const c = $('.placecard'); c.className = 'placecard ' + cls; void c.offsetWidth; c.classList.add('fx-card'); c.innerHTML = '<div class="what">' + html + '</div>' + (go ? '<button class="btn" data-a="walk">' + esc(U.walkHere) + '</button>' : ''); };
     const lineOf = p => { const i = G.infoOf(r, p); return p.kind === 'dungeon' ? fill(U.dungeonWaits, { n: cap(NUM[G.gamesOf(r)]) }) : fill(W.places[i.enc].line, { list: i.enemy ? listOf(i.enemy) : '' }); };
     const nameOf = p => p.kind === 'dungeon' ? area.dungeon : W.places[G.infoOf(r, p).enc].name, tok = k => k === 'dungeon' ? 'keep' : k;
     function look(id) {
       const p = id ? G.placeAt(r, id) : { id: 0, kind: 'dungeon', row: G.rowsOf(r) + 1 }, can = opts.some(o => o.id === id), st = can ? '' : modelOf(r)[id ? 'rows' : 'dungeon'], k = tok(p.kind); pick = can ? id : -1;
-      const state = can ? '' : id ? st[p.row - 1][p.lane].state : st.state, row = '<p class="kindrow">' + WP_MAP.token(k) + (p.kind === 'puzzle' ? '' : '<span class="kind">' + esc(U[p.kind + 'Name']) + '</span>') + '<b class="name">' + esc(nameOf(p)) + '</b></p>';
+      const state = can ? '' : id ? st[p.row - 1][p.lane].state : st.state, row = '<p class="kindrow">' + WP_MAP.token(k) + (p.kind === 'puzzle' ? '' : '<span class="kind">' + esc(U[p.kind + 'Name']) + '</span>') + '<b class="name">' + esc(nameOf(p)) + '</b>' + '</p>';
       const pays = fill({ easy: U.payEasy, hard: U.payHard, puzzle: U.payPuzzle, dungeon: U.payDungeon }[p.kind], { minor: name(p.minor || 'N') });
-      card(k, row + '<p class="waits">' + esc(lineOf(p)) + '</p><p class="pays' + (can ? '' : ' plain') + '">' + esc(can ? pays : state === 'ahead' ? U.placeAhead + ' ' + pays : state === 'shut' ? U.placeShut : U.placeDone) + '</p>', can);
+      card(k, row + '<p class="waits">' + esc(lineOf(p)) + '</p><p class="pays' + (can ? '' : ' plain') + '">' + (can || state === 'ahead' ? '<span class="wood" role="img" aria-label="' + esc(fill(U.gain, { n: G.TIMBER.place + (p.kind === 'dungeon' ? G.TIMBER.game : 0) })) + '">' + WP_WORLD.timber() + '<b>+' + (G.TIMBER.place + (p.kind === 'dungeon' ? G.TIMBER.game : 0)) + '</b></span> ' : '') + esc(can ? pays : state === 'ahead' ? U.placeAhead + ' ' + pays : state === 'shut' ? U.placeShut : U.placeDone) + '</p>', can);
       $$('.map .place').forEach(b => b.classList.toggle('aim', +b.dataset.id === id));
     }
     acts = { place: b => look(+b.dataset.id), walk: () => { if (pick < 0 || !G.go(r, pick)) return; save(); enter(); } };
@@ -340,16 +368,16 @@
     };
     const loose = () => { if (!has('loose') || !S.prof.loose || F.over) return []; const p = pos(), o = []; for (let s = 0; s < 64; s++) if (p.b[s] > 0 && p.b[s] !== E.K && !E.attackers(p, s, 1).length) o.push(s); return o; };
     const h = handle($('.board'), { pos, strength: strengthAt, base, loose, live: () => !busy && !F.over && pos().stm > 0, say: tell, idle, move: player, reach: help < 99 ? showReach : null });
-    const pays = l => !(F.caps[l.mv] >= l.v || F.caps[l.mv + 1] >= l.v);
     function side() {
       if ((has('danger') && S.prof.tint) || (has('loose') && S.prof.loose)) F.aid = true;   // the Mark for plain play asks for a fight without these
       const left = []; const p = pos(); for (let s = 0; s < 64; s++) if (p.b[s] < 0 && p.b[s] !== -E.K) left.push(E.LET[-p.b[s]]); left.sort((a, b) => 'QRBNP'.indexOf(a) - 'QRBNP'.indexOf(b));
       $('.foe .label').textContent = fill(U.enemyLeft, { n: left.length }); $('.foe .tray').innerHTML = left.map(t => '<span class="mini">' + A.piece(t, 'b') + '</span>').join('');
       const n = F.limit - F.mv, c = $('.count'); c.textContent = fill(U.movesLeft, { n }); c.classList.toggle('low', n <= 10);
-      const out = F.lost.map(l => l.id), on = r.army.filter(x => !out.includes(x.id)), off = F.lost.map(l => { const x = r.army.find(z => z.id === l.id); return x && Object.assign({}, x, { s: Math.max(0, x.s - (F.over ? 0 : pays(l) ? 1 : 0)) }); }).filter(Boolean);
-      $('.army').style.setProperty('--u', Math.min(38, Math.floor((Math.min(430, innerWidth) - 26 - (off.length ? 32 : 0)) / r.army.length - 2)) + 'px');   // one row, however big the army
-      $('.army').innerHTML = on.map(x => unit(x)).join('') + (off.length ? '<div class="outbox"><span class="label">' + esc(U.sitsOut) + '</span>' + off.map(x => unit(x, x.s ? 'out' : 'out gone')).join('') + '</div>' : '');
-      if (F.over && F.over.r !== 'L') { $('.acts').innerHTML = btn('on', F.over.r === 'W' ? (G.inDungeon(r) && G.gameNo(r) === G.gamesOf(r) ? U.onward : U.toReward) : info.kind === 'dungeon' ? U.tryAgain : U.onward); return; }
+      const out = F.lost.map(l => l.id), on = r.army.filter(x => !out.includes(x.id)), off = F.lost.map(l => { const x = r.army.find(z => z.id === l.id); return x && Object.assign({}, x, { s: Math.max(0, x.s - (F.over ? 0 : 1)) }); }).filter(Boolean);
+      const many = r.army.length > 9, a = stacks(on), b = many ? stacks(off.concat(Array(9).fill({ t: '-', s: 0 }))).filter(x => x[0].t !== '-') : off.map(x => [x, 1]);     // a big army stands in stacks, each with its count
+      $('.army').style.setProperty('--u', Math.min(38, Math.floor((Math.min(430, innerWidth) - 26 - (off.length ? 32 : 0) - 15 * a.concat(b).filter(x => x[1] > 1).length) / (many ? a.length + b.length : r.army.length) - 2)) + 'px');   // one row, however big the army
+      $('.army').innerHTML = a.map(x => unit(x[0], '', { n: many ? x[1] : 1 })).join('') + (off.length ? '<div class="outbox"><span class="label">' + esc(U.sitsOut) + '</span>' + b.map(x => unit(x[0], (x[0].s ? 'out' : 'out gone') + ' id' + x[0].id, { n: x[1] })).join('') + '</div>' : '');
+      if (F.over && F.over.r !== 'L') { $('.acts').innerHTML = (F.over.r === 'W' ? gainsOf(r) : '') + btn('on', F.over.r === 'W' ? (G.inDungeon(r) && G.gameNo(r) === G.gamesOf(r) ? U.onward : U.toReward) : info.kind === 'dungeon' ? U.tryAgain : U.onward); return; }
       $('.acts').innerHTML = (has('danger') ? '<button class="habit' + (S.prof.tint ? ' on' : '') + '" data-a="tint" aria-pressed="' + S.prof.tint + '">' + A.emblem('danger') + esc(U.dangerTint) + '</button>' : '') + (has('loose') ? '<button class="habit' + (S.prof.loose ? ' on' : '') + '" data-a="loose" aria-pressed="' + S.prof.loose + '">' + A.emblem('loose') + esc(U.looseMark) + '</button>' : '') +
         (has('takeback') ? '<button class="btn wood' + (G.canTakeBack(r) ? '' : ' off') + '" data-a="undo"><span class="em">' + A.emblem('takeback') + '</span>' + esc(U.takeBack) + '</button>' : '');
     }
@@ -376,7 +404,7 @@
     }
     async function after(ev) {
       const p = pos(), hit = ev.cap && !ev.mine; if (!hit) side(); h.b.marks({ last: [ev.from, ev.to] }); h.b.loose([]); await h.b.play(ev, p, { big: ev.over && ev.over.how === 'rout' && ev.mine }); if (tk !== stamp) return;
-      if (hit) { side(); const u = $('.outbox .unit:last-child'); const x = r.army.find(z => z.id === ev.cap.id); if (u && x && !ev.fair && !F.over && x.s > 1) { u.outerHTML = unit(Object.assign({}, x, { s: x.s - 1 }), 'out fx-snap', { lost: true }); } }   // the band flies off when the piece has landed in the tray
+      if (hit) { side(); const u = $('.outbox .unit:last-child'); const x = r.army.find(z => z.id === ev.cap.id); if (u && x && !F.over && x.s > 1 && r.army.length < 10) { u.outerHTML = unit(Object.assign({}, x, { s: x.s - 1 }), 'out fx-snap', { lost: true }); } }   // the band flies off when the piece has landed in the tray
       if (ev.over) return finish();
       h.paint(); if (ev.check) h.b.fx(p.stm > 0 ? p.wk : p.bk, 'fx-flinch');
       // one line about what just happened; the rarest news first
@@ -384,7 +412,7 @@
       if (ev.castle && once(you ? 'castled' : 'castledEnemy')) t = you ? U.castled : U.castledEnemy;
       else if (ev.ep && once(you ? 'enPassantYou' : 'enPassantEnemy')) t = you ? U.enPassantYou : U.enPassantEnemy;
       else if (ev.promo && (!you || once('promotedYou'))) t = you ? U.promotedYou : U.promotedEnemy;
-      else if (ev.fair) { const l = F.lost.find(x => x.id === ev.fair); t = fill(U.fairTrade, { piece: name(l.t) }); k = 'good'; }
+      else if (ev.fair) { const l = F.lost.find(x => x.id === ev.fair); const x = r.army.find(z => z.id === l.id), last = !x || x.s === 1; t = last ? U.capturedGone : fill(U.fairTrade, { piece: name(l.t) }); k = last ? 'warn' : 'turn'; }
       else if (ev.cap && !you) { const x = r.army.find(z => z.id === ev.cap.id); if (x && x.s === 1) t = U.capturedGone; else if (x && once('capturedStrong')) t = U.capturedFirst; k = 'warn'; }
       if (!you && ev.check) { t = U.inCheck; k = 'warn'; }
       if (!t && help < 3 && !you) { const d = threat(); if (d) { t = fill(U.coachThreat, d); k = 'warn'; warn = d.s; h.paint(); } }
@@ -419,13 +447,14 @@
   }
   function puzzleEnd() {
     const r = S.run, n = r.puzzle.solved, pass = n >= 2; let id = 0;
-    if (pass) { r.puzzleLine = fill(U.puzzlePassed, { n }); G.leavePuzzle(r); save(); return resume(); }
+    if (pass) { r.puzzleLine = fill(U.puzzlePassed, { n }); r.gain = gainsOf(r); G.leavePuzzle(r); save(); return resume(); }
     if (r.army.length < 2) { r.costNote = fill(U.puzzleNoCost, { n }); G.leavePuzzle(r); save(); return resume(); }
-    show('reward pay', bar() + '<div class="pad head"><h2>' + esc(fill(U.puzzleFailed, { n })) + '</h2><p class="sub">' + esc(U.puzzleCostPick) + '</p></div><div class="big army choose">' + r.army.map(p => pickable(p)).join('') + '</div><div class="foot">' + btn('ok', U.takeIt, 'off') + '</div>');
+    show('reward pay', bar() + '<div class="pad head"><h2>' + esc(fill(U.puzzleFailed, { n })) + '</h2><p class="sub">' + esc(U.puzzleCostPick) + '</p></div><div class="big army choose">' + picksOf(r.army) + '</div><div class="foot">' + btn('ok', U.takeIt, 'off') + '</div>');
     acts = { u: b => { id = +b.dataset.id; $$('.pickunit').forEach(x => x.classList.toggle('aim', x === b)); $('[data-a=ok]').classList.remove('off'); },
       ok: async () => { const p = r.army.find(x => x.id === id); if (!p) return; acts = {}; const u = $('.pickunit.aim .unit'); u.outerHTML = p.s > 1 ? unit(Object.assign({}, p, { s: p.s - 1 }), 'fx-snap', { lost: true }) : unit(p, 'fx-gone'); const o = G.leavePuzzle(r, id); r.costNote = o.gone ? fill(U.puzzleGone, { piece: name(o.t) }) : fill(U.puzzleWeaker, { piece: name(o.t), left: o.left }); save(); const tk = stamp; await wait(700); if (tk === stamp) resume(); } };
   }
-  const pickable = (p, cls) => '<button class="pickunit' + (cls || '') + '" data-a="u" data-id="' + p.id + '" aria-label="' + says(p) + '">' + unit(p) + '</button>';
+  const pickable = (p, cls, n) => '<button class="pickunit' + (cls || '') + '" data-a="u" data-id="' + p.id + '" data-n="' + (n || 1) + '" aria-label="' + says(p) + '">' + unit(p, '', { n }) + '</button>';
+  const picksOf = (l, cls) => stacks(l).map(x => pickable(x[0], cls ? cls(x[0]) : '', x[1])).join('');
 
   // ================= rewards =================
   const newsOf = r => (r.puzzleLine ? [r.puzzleLine] : []).concat((r.notes || []).map(noteText));
@@ -433,23 +462,23 @@
   // step 1: one strength on a piece of your choice. The first tap shows it, the button makes it so.
   function strengthen() {
     const r = S.run, max = G.MAX_STRENGTH; let id = 0;
-    show('reward strengthen', bar(true) + '<div class="pad head"><h2>' + esc(U.growTitle) + '</h2>' + (r.reward.of > 1 ? '<span class="label">' + esc(fill(U.growCount, { i: r.reward.of - r.reward.str + 1, n: r.reward.of })) + '</span>' : '') + '<p class="sub">' + esc(U.growLine) + '</p></div>' + newsCard(newsOf(r)) + '<div class="army big' + (r.army.length > 6 ? ' many' : '') + '">' + r.army.map(p => pickable(p, p.s >= max ? ' full' : '')).join('') + '</div><p class="which" aria-live="polite"></p><div class="foot">' + btn('ok', U.growButton, 'off') + '</div>');
-    const which = t => { $('.which').textContent = t; }, find = i => r.army.find(x => x.id === i), draw = (i, up) => { const p = find(i), u = p && $('.pickunit[data-id="' + i + '"] .unit'); if (u) u.outerHTML = unit(up ? Object.assign({}, p, { s: p.s + 1 }) : p, up ? 'fx-band' : ''); };
+    show('reward strengthen' + (r.gain ? ' gained' : ''), bar(true) + '<div class="pad head"><h2>' + esc(U.growTitle) + '</h2>' + (r.reward.of > 1 ? '<span class="label">' + esc(fill(U.growCount, { i: r.reward.of - r.reward.str + 1, n: r.reward.of })) + '</span>' : '') + '<p class="sub">' + esc(U.growLine) + '</p></div>' + newsCard(newsOf(r)) + (r.gain || '') + '<div class="army big' + (stacks(r.army).length > 6 ? ' many' : '') + '">' + picksOf(r.army, p => p.s >= max ? ' full' : '') + '</div><p class="which" aria-live="polite"></p><div class="foot">' + btn('ok', U.growButton, 'off') + '</div>');
+    const which = t => { $('.which').textContent = t; }, find = i => r.army.find(x => x.id === i), draw = (i, up) => { const p = find(i), u = p && $('.pickunit[data-id="' + i + '"] .unit'); if (u) u.outerHTML = unit(up ? Object.assign({}, p, { s: p.s + 1 }) : p, up ? 'fx-band' : '', { n: up ? 1 : +u.parentElement.dataset.n }); };
     acts = {
       u: b => { const p = find(+b.dataset.id); if (p.s >= max) return which(U.growFull); if (p.id === id) return; draw(id); id = p.id; draw(id, true); $$('.pickunit').forEach(x => x.classList.toggle('aim', x === b)); which(fill(U.growTo, { piece: name(p.t), left: p.s + 1 })); $('[data-a=ok]').classList.remove('off'); },
-      ok: async () => { const p = find(id); if (!p || !G.growPiece(r, id)) return; acts = {}; r.puzzleLine = null; save(); which(fill(U.grew, { piece: name(p.t), left: p.s })); $('[data-a=ok]').classList.add('off'); const tk = stamp; await wait(600); if (tk === stamp) resume(); }
+      ok: async () => { const p = find(id); if (!p || !G.growPiece(r, id)) return; acts = {}; r.puzzleLine = null; r.gain = null; save(); which(fill(U.grew, { piece: name(p.t), left: p.s })); $('[data-a=ok]').classList.add('off'); const tk = stamp; await wait(600); if (tk === stamp) resume(); }
     };
   }
   // step 2: one card
   function reward() {
     const r = S.run, cards = r.reward.cards; let card = null; const lines = newsOf(r);
     const face = c => c.startsWith('habit:') ? [c.slice(6), W.habits[c.slice(6)].name, W.habits[c.slice(6)].line] : [c, U.addPiece[c], U.addPieceLine[c]];
-    show('reward', bar(true) + '<div class="pad head"><h2>' + esc(U.rewardTitle) + '</h2>' + (lines.length ? '' : '<p class="sub">' + esc(r.brass ? U.rewardPickBrass : U.rewardPick) + '</p>') + '</div>' + newsCard(lines) + '<div class="picks grow">' + cards.map(c => { const f = face(c); return '<button class="pick" data-a="card" data-c="' + c + '" aria-pressed="false"><span class="art">' + A.reward(f[0]) + '</span><span><span class="h3">' + esc(f[1]) + '</span><p class="sub">' + esc(f[2]) + '</p></span></button>'; }).join('') + '</div><div class="pad"><span class="label which">' + esc(U.army) + '</span></div><div class="army">' + r.army.map(p => pickable(p)).join('') + '</div><div class="foot">' + btn('ok', U.takeIt, 'off') + '</div>');
+    show('reward', bar(true) + '<div class="pad head"><h2>' + esc(U.rewardTitle) + '</h2>' + (lines.length ? '' : '<p class="sub">' + esc(r.brass ? U.rewardPickBrass : U.rewardPick) + '</p>') + '</div>' + (r.gain || '') + newsCard(lines) + '<div class="picks grow">' + cards.map(c => { const f = face(c); return '<button class="pick" data-a="card" data-c="' + c + '" aria-pressed="false"><span class="art">' + A.reward(f[0]) + '</span><span><span class="h3">' + esc(f[1]) + '</span><p class="sub">' + esc(f[2]) + '</p></span></button>'; }).join('') + '</div><div class="pad"><span class="label which">' + esc(U.army) + '</span></div><div class="army">' + picksOf(r.army) + '</div><div class="foot">' + btn('ok', U.takeIt, 'off') + '</div>');
     acts = {
       card: b => { card = b.dataset.c; $('.picks').classList.add('chosen'); $$('.pick').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); $('.which').textContent = U.army; $('[data-a=ok]').classList.remove('off'); },
       u: b => { const p = r.army.find(x => x.id === +b.dataset.id); $('.which').textContent = fill(U.strengthOf, { piece: name(p.t), left: p.s, max: G.MAX_STRENGTH }); },
       ok: async () => {
-        const c = card; if (!c || !G.takeReward(r, c)) return; acts = {}; r.puzzleLine = null; save(); const tk = stamp;
+        const c = card; if (!c || !G.takeReward(r, c)) return; acts = {}; r.puzzleLine = null; r.gain = null; save(); const tk = stamp;
         if (c.length === 1) { $('.army').insertAdjacentHTML('beforeend', unit(r.army[r.army.length - 1], 'fx-join')); await wait(550); } if (tk === stamp) resume();
       }
     };
@@ -463,7 +492,8 @@
     const r = S.run, F = r.fight, info = G.stopInfo(r), boss = info.kind === 'dungeon', lost = S.logs.filter(l => l.ended === 'lost').length; r.phase = 'loss';
     if (boss && r.road === 1 && !S.prof.road2) { S.prof.road2 = true; r.opened = true; save(); }
     const more = r.opened ? U.startPlayerOpen : boss ? W.foes[info.enc].name + ': ' + W.foes[info.enc].lose : lost < 2 ? cap(placeText(r.area, r.stop)) + '. ' + U.lossFirst : fill(U.lossStop, { place: placeText(r.area, r.stop) }), sub = more;
-    const tk = show('loss' + (rise ? ' rise' : ''), '<div class="head"><h2>' + esc(U.lostTitle) + '</h2><p class="sub">' + esc(sub) + '</p></div><div class="board"></div><div class="card lesson"><p class="lead">' + esc(LS.lead) + '</p><p class="say" aria-live="polite">' + esc(U.reading) + '</p></div><div class="grow"></div><div class="foot"><div class="two"></div>' + btn('again', U.toWorld) + '<div class="links"><button class="link" data-a="menu">' + esc(U.menu) + '</button></div></div>');
+    const tk = show('loss' + (rise ? ' rise' : ''), '<div class="head"><h2>' + esc(U.lostTitle) + '</h2><p class="sub">' + esc(sub) + '</p></div><div class="board"></div><div class="card lesson"><p class="lead">' + esc(LS.lead) + '</p><p class="say" aria-live="polite">' + esc(U.reading) + '</p></div><div class="grow"></div><div class="foot"><div class="earned"></div><div class="two"></div>' + btn('again', U.toWorld) + '<div class="links"><button class="link" data-a="menu">' + esc(U.menu) + '</button></div></div>');
+    const earned = () => { const n = G.timberOf(r.log), m = r.won || []; $('.earned').innerHTML = n || m.length ? '<div class="gains">' + chip(0, fill(U.timberSoFar, { n: n + m.reduce((a, k) => a + G.MARKS[k][1], 0) })) + '</div>' : ''; }; earned();
     acts = { again: () => { fileRun(); S.screen = 'title'; save(); title(); } };
     const talk = (t, k, lead) => { const s = $('.say'); s.textContent = t; s.className = 'say ' + (k || ''); if (lead) $('.lead').textContent = lead; };
     let L = null, p = E.fromFen(F.fen), live = false; const two = b => { $('.two').innerHTML = b; };
@@ -480,7 +510,7 @@
     function reveal() { live = false; const u = L.bestMove; talk(fill(LS.shown, { move: moveText(L.fen, u) }), 'good'); picture(null, u, L.fen); r.log.lesson.shown = 1; save(); two(''); }
     async function tryMove(u) {
       live = false; const q = E.fromFen(L.fen), m = E.parse(q, u), a = think('judge', { fen: L.fen, move: u }); await h.b.play(eventOf(q, m), E.after(q, m)); const j = await a; if (tk !== stamp) return;
-      r.log.lesson.tries.push(u); if (j.ok) { r.log.lesson.ok = true; bank(); } save();
+      r.log.lesson.tries.push(u); if (j.ok) { r.log.lesson.ok = true; bank(); earned(); } save();
       if (j.ok) { picture(null, u, L.fen); talk(j.best < -300 ? LS.soundHard : LS.soundMove, 'good'); two(''); beckon(); return; }
       picture(j.why, u, L.fen); const again = u === L.move; talk((again ? '' : LS.notSound + ' ') + (j.why.claim === 'plain' ? (again ? claimText(L) : '') : claimText(j.why)), 'warn'); two(btn('replay', U.tryAgain, 'wood') + btn('show', LS.showMe, 'wood')); acts.replay = replay; acts.show = reveal;
     }
@@ -490,12 +520,12 @@
   // ================= the dungeon cleared: the next area opens =================
   function cleared() {
     const r = S.run, A1 = W.areas[r.area], next = W.areas[r.area + 1], news = !S.prof.cleared[r.area]; if (news) { S.prof.cleared[r.area] = now(); r.news = true; } if (r.road === 1 && !S.prof.road2) S.prof.road2 = true; bank(); save(true);
-    show('title won', '<div class="heroart">' + A.hero + '</div><div class="head"><h2>' + esc(U.clearedTitle) + '</h2><p class="tagline">' + esc(A1.cleared) + (r.news && next ? ' ' + esc(fill(U.areaOpen, { name: next.name })) : '') + '</p></div>' + army() + '<div class="foot">' + btn('go', U.toWorld) + '</div>');
-    acts = { go: () => { const o = r.news; fileRun(); S.screen = 'title'; save(); title(o ? 'area2' : 'area1'); } };
+    show('title won', '<div class="heroart">' + A.hero + '</div><div class="head"><h2>' + esc(U.clearedTitle) + '</h2><p class="tagline">' + esc(A1.cleared) + (r.news && next ? ' ' + esc(fill(U.areaOpen, { name: next.name })) : '') + '</p></div>' + tallyRows(G.timberLines(r.log), r.won || []) + '<div class="foot">' + btn('go', U.toWorld) + '</div>');
+    acts = { go: () => { const o = r.news; fileRun(); if (S.prof.news) S.prof.news.lines = null; S.screen = 'title'; save(); title(o ? 'area2' : 'area1'); } };
   }
 
   // ---- start ----
-  function route() { if (S.screen === 'prologue') prologue(); else if (S.screen === 'test') test(); else if (S.screen === 'run' && S.run) resume(); else title(); }
+  function route() { if (S.screen === 'prologue') prologue(); else if (S.screen === 'test') test(); else if (S.screen === 'run' && S.run) { resume(); if (S.prof.tuned && !sheet.acts) tunedSheet(); } else title(); }
   document.body.insertAdjacentHTML('afterbegin', A.defs);
   // A save from before strength was rebuilt (version 1): keep the past, close the run that was under way, and say so once.
   function bring(d) {
@@ -503,9 +533,20 @@
     if (d.run && !d.run.filed) { if (on) { d.run.log.ended = 'rules changed'; d.run.log.at = d.run.stop; } d.logs = (d.logs || []).concat(d.run.log); }
     d.v = 2; d.run = null; p.best = 0; if (p.runs) p.notice = { closed: !!on, road2: !!p.road2 }; if (d.screen === 'run') d.screen = 'title'; return d;
   }
+  // A save from before round 4: what was bought stays, once each. Marks already earned stay earned and are not paid again. Past runs count toward the new Marks, and those they had already earned are paid now, once.
+  const OLD = ['promote', 'bishop', 'fork', 'plain', 'trade'];
+  function tune(d) {
+    const p = d.prof; if (!p || p.round >= 4) return d; const was = p.timber == null; p.round = 4; p.marks = Object.assign({}, p.marks); p.left = p.left || {}; p.have = {}; for (const k in p.owned || {}) p.have[k] = 1;
+    if (p.owned && p.owned.pawn && p.owned.bishop && p.owned.knight) p.left = {};       // the old limit of two had sent one of these home
+    const r = d.run, logs = (d.logs || []).filter(l => l.rules >= 3 && l.stops).concat(r && r.marked && !r.filed && r.log ? r.log : []), n = {}; for (const l of logs) { const m = G.marksOf(l); for (const k in m) if (was || !OLD.includes(k)) n[k] = (n[k] || 0) + m[k]; }
+    let gift = 0; for (const k in n) { p.marks[k] = (p.marks[k] || 0) + n[k]; if (p.marks[k] >= G.MARKS[k][0]) gift += G.MARKS[k][1]; }
+    if (!was) p.timber += gift; else p.owe = gift; if (gift) p.markGift = gift; if (p.runs && !p.notice) p.tuned = 1;
+    if (r && r.marked && r.log && r.log.lesson && r.log.lesson.ok) r.soundPaid = true;
+    if (r && r.fight && !r.fight.over && r.fight.limit === 40) r.fight.limit = G.LIMIT; return d;
+  }
   const opened = WP_STORE.open(), take = d => { d = bring(d); if (d) {
-    const old = d.prof && d.prof.timber == null; S = Object.assign(fresh(), d); S.prof = Object.assign(fresh().prof, d.prof);
-    if (old) { const p = S.prof; for (const l of S.logs) if (l.rules === 3 && l.stops) p.timber += G.timberOf(l); if (p.timber) p.gift = p.timber; p.coach = !p.knows && !p.road2; if (p.proDone) p.pro = 0; }   // a save from before the workshop: pay for past runs once
+    const old = d.prof && d.prof.timber == null; S = Object.assign(fresh(), tune(d)); S.prof = Object.assign(fresh().prof, d.prof);
+    if (old) { const p = S.prof; for (const l of S.logs) if (l.rules >= 3 && l.stops) p.timber += G.timberOf(l); if (p.timber) p.gift = p.timber; p.timber += p.owe || 0; delete p.owe; p.coach = !p.knows && !p.road2; if (p.proDone) p.pro = 0; }   // a save from before the workshop: pay for past runs once
     return true; } return false; };
   const noteOpen = () => { S.opens.push(now()); if (S.opens.length > 60) S.opens.shift(); };
   const had = take(opened.local); noteOpen();
@@ -515,11 +556,11 @@
   }
   // The account answers later than this browser. Newer there and nothing done here yet: use it. Something already done here: keep the run on screen, add the past to it.
   function join(d) {
-    const q = d.prof || {}, p = S.prof, have = new Set(S.logs.map(l => l.seed)); p.best = Math.max(p.best, q.best || 0); p.road2 = p.road2 || !!q.road2; p.proDone = p.proDone || !!q.proDone; p.knows = p.knows || !!q.knows; p.seen = Object.assign({}, q.seen, p.seen); p.cleared = Object.assign({}, q.cleared, p.cleared);
-    p.owned = Object.assign({}, q.owned, p.owned); p.left = Object.assign({}, q.left, p.left); if (q.timber == null) { for (const l of d.logs || []) if (l.rules === 3 && l.stops && !have.has(l.seed)) p.timber += G.timberOf(l); } else p.timber = Math.max(p.timber || 0, q.timber); p.marks = Object.assign({}, p.marks); for (const k in q.marks || {}) p.marks[k] = Math.max(p.marks[k] || 0, q.marks[k]);
+    const q = d.prof || {}, p = S.prof; if (q.markGift && !p.markGift) p.markGift = q.markGift; if (q.tuned) p.tuned = 1; p.have = Object.assign({}, p.have); for (const k in q.have || {}) p.have[k] = Math.max(p.have[k] || 0, q.have[k]); const have = new Set(S.logs.map(l => l.seed)); p.best = Math.max(p.best, q.best || 0); p.road2 = p.road2 || !!q.road2; p.proDone = p.proDone || !!q.proDone; p.knows = p.knows || !!q.knows; p.seen = Object.assign({}, q.seen, p.seen); p.cleared = Object.assign({}, q.cleared, p.cleared);
+    p.owned = Object.assign({}, q.owned, p.owned); p.left = Object.assign({}, q.left, p.left); if (q.timber == null) { for (const l of d.logs || []) if (l.rules >= 3 && l.stops && !have.has(l.seed)) p.timber += G.timberOf(l); } else p.timber = Math.max(p.timber || 0, q.timber); p.marks = Object.assign({}, p.marks); for (const k in q.marks || {}) p.marks[k] = Math.max(p.marks[k] || 0, q.marks[k]);
     const past = (d.logs || []).filter(l => !have.has(l.seed)); if (d.run && !d.run.filed && !(S.run && d.run.seed === S.run.seed)) past.push(d.run.log); const known = new Set((d.logs || []).map(l => l.seed).concat(d.run ? d.run.seed : [])), mine = S.logs.concat(S.run && !S.run.filed ? S.run.log : []).filter(l => !known.has(l.seed)).length;
     S.logs = past.concat(S.logs); p.runs = Math.max(p.runs, (q.runs || 0) + mine); S.opens = (d.opens || []).concat(S.opens).slice(-60); if (S.run) { S.run.n = S.run.log.n = p.runs; } S.rev = Math.max(S.rev || 0, d.rev || 0);
   }
-  opened.account.then(d => { d = bring(d); const newer = d && (d.rev || 0) > (S.rev || 0); if (newer && !touched) { const o = S.opens; if (take(d)) { S.opens = S.opens.concat(o.slice(-1)); route(); } } else if (touched) { if (newer) join(d); WP_STORE.save(S); } });
+  opened.account.then(d => { d = bring(d); if (d && touched) d = tune(d); const newer = d && (d.rev || 0) > (S.rev || 0); if (newer && !touched) { const o = S.opens; if (take(d)) { S.opens = S.opens.concat(o.slice(-1)); route(); } } else if (touched) { if (newer) join(d); WP_STORE.save(S); } });
   window.WP_DEBUG = { state: () => S, think, logText, route };
 })();
