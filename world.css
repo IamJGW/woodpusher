@@ -171,3 +171,7 @@ button.timber::after{content:"";position:absolute;inset:-8px}
 .fight .msg.quiet{display:none}
 @media (max-width:359px){.fight .gains{gap:4px}.fight .gain{font-size:13px;gap:3px;padding:2px 7px 2px 4px;min-height:28px}.fight .gain .badge{width:22px;height:22px}.fight .gain .wp-timber{width:17px;height:17px}}
 @media (max-height:600px){.gained .notes{display:none}}
+/* a long list of Marks scrolls in its own box, so the button under it stays on the screen */
+.won .tally{flex:0 1 auto;min-height:96px;overflow-y:auto;-webkit-overflow-scrolling:touch}
+.won .head,.won .foot{flex:none}
+.title.won .heroart{flex-shrink:1000}
