@@ -13,11 +13,14 @@
     hard: [[['colt3', 'NPPP', 1, 2], ['ram', 'BPPP', 1, 2]], [['yoke', 'NBPPP', 1, 3], ['mill', 'RPPP', 1, 3]], [['twins', 'NNPPPP', 2, 4], ['mill2', 'RNPPP', 2, 4]], [['forge', 'RBPPPP', 3, 4], ['twins2', 'NNBPPPP', 3, 4]], [['gate', 'RNBPPPP', 3, 4], ['ox', 'RRPPPPP', 3, 4]]],
     dungeon: [['keeper1', 'RBNPPPPP', 2, 3], ['keeper2', 'RRBNNPPPPPP', 4, 4]] } };
   const PAY = { easy: { str: 1, cards: ['minor', 'P', 'habit'] }, hard: { str: 1, cards: ['N', 'B', 'R'] }, puzzle: { str: 2, cards: ['habit', 'P'] }, dungeon: { str: 1, cards: ['N', 'B', 'R'] } };
-  const HABITS = ['danger', 'loose', 'takeback'];
+  // Habits are helpers with a few uses for the run. The player spends one on a turn of their choice. A card, the Learner's start and the Workshop each give USES more.
+  const HABITS = ['danger', 'loose', 'takeback'], USES = 3;
+  // A chess set never holds more of a kind than a real one. A piece lost for good frees its place.
+  const FULL = { P: 8, N: 2, B: 2, R: 2, Q: 1 }, countOf = (run, t) => run.army.filter(p => p.t === t).length, room = (run, t) => countOf(run, t) < FULL[t];
 
   // Between runs: timber buys things in the Workshop, and nothing else is needed.
   // An item is taken into a run by naming it in newRun's kit, once for each copy. max = how many can be bought, more = what each further copy adds to the price.
-  // Everything bought comes along, up to a whole chess set. Without a kit a run is the bare starting set.
+  // Everything bought comes along, up to a whole chess set and no more. Without a kit a run is the bare starting set.
   const ITEMS = { pawn: { cost: 10, max: 8, more: 3, piece: 'P' }, bishop: { cost: 35, max: 2, more: 15, piece: 'B' }, knight: { cost: 35, max: 2, more: 15, piece: 'N' }, rook: { cost: 70, piece: 'R' }, queen: { cost: 110, piece: 'Q' }, band: { cost: 50 }, habit: { cost: 20 } };
   // Marks are accomplishments. Each is earned once, over any number of runs: [how many times, the timber it pays].
   const MARKS = { promote: [1, 3], whole: [1, 3], castle: [1, 3], swift: [1, 3], plain: [1, 3], bench: [1, 3], bishop: [3, 5], fork: [3, 5], trade: [5, 5], mate: [3, 5], sound: [3, 5], hard: [5, 5], keeper: [1, 5], clear: [1, 10] }, SWIFT = 12;
@@ -30,19 +33,19 @@
   function shuffle(run, a) { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = int(run, i + 1); const t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
 
   function newRun(o) {
-    const run = { n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, rng: (o.seed ^ 0x9E3779B9) >>> 0, area: o.area || 1, stop: 0, at: null, path: [], map: null, phase: 'map', army: [], nextId: 1, habits: [], fight: null, puzzle: null, reward: null,
-      seenPuzzles: (o.seenPuzzles || []).slice(), log: { rules: 4, area: o.area || 1, n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, from: o.from || '', start: o.now || 0, stops: [] } };
+    const run = { n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, rng: (o.seed ^ 0x9E3779B9) >>> 0, area: o.area || 1, stop: 0, at: null, path: [], map: null, phase: 'map', army: [], nextId: 1, habits: [], uses: {}, fight: null, puzzle: null, reward: null,
+      seenPuzzles: (o.seenPuzzles || []).slice(), log: { rules: 5, area: o.area || 1, n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, from: o.from || '', start: o.now || 0, stops: [] } };
     if ((o.kit || []).includes('band')) run.brass = true;      // every piece of this run starts at strength 2
     for (const t of run.road === 1 ? ['R', 'P', 'P'] : ['R']) addPiece(run, t);
-    if (run.road === 1) run.habits.push('takeback');
+    if (run.road === 1) addHabit(run, 'takeback');
     const kit = o.kit || [];
-    for (const k of kit) { const I = ITEMS[k]; if (I && I.piece && (I.piece !== 'P' || run.army.filter(p => p.t === 'P').length < 8)) addPiece(run, I.piece); }   // a full row of pawns is eight
-    if (kit.includes('habit')) run.habits.push('danger');
+    for (const k of kit) { const I = ITEMS[k]; if (I && I.piece) addPiece(run, I.piece); }
+    if (kit.includes('habit')) addHabit(run, 'danger');
     if (kit.length) run.log.kit = kit.slice();
     run.map = makeMap(run); return run;
   }
-  const canAdd = run => run.army.length < 23;              // the squares of your first three rows. A run cannot reach it: a whole set and every card make 21
-  function addPiece(run, t) { if (!canAdd(run)) return null; const p = { id: run.nextId++, t, s: run.brass ? 2 : 1 }; run.army.push(p); return p; }
+  const addHabit = (run, k) => { if (!run.habits.includes(k)) run.habits.push(k); run.uses[k] = (run.uses[k] || 0) + USES; };
+  function addPiece(run, t) { if (!room(run, t)) return null; const p = { id: run.nextId++, t, s: run.brass ? 2 : 1 }; run.army.push(p); return p; }
   const canGrow = run => run.army.filter(p => p.s < MAX_STRENGTH);
   const grow = p => { if (p.s >= MAX_STRENGTH) return false; p.s++; return true; };
 
@@ -70,7 +73,17 @@
   // what waits at a place: { kind, enc, enemy, skill, limit, str, cards }
   function infoOf(run, p, game) {
     const A = AREAS[run.area], pay = PAY[p.kind], e = p.kind === 'puzzle' ? null : p.kind === 'dungeon' ? A.dungeon[game || 0] : A[p.kind][p.row - 1][p.enc];
-    return { kind: p.kind, enc: e ? e[0] : 'bench', enemy: e ? e[1] : '', skill: e ? e[1 + run.road] : 0, limit: p.kind === 'dungeon' ? LIMIT_DUNGEON : LIMIT, str: pay.str, cards: pay.cards.map(c => c === 'minor' ? p.minor : c) };
+    return { kind: p.kind, enc: e ? e[0] : 'bench', enemy: e ? e[1] : '', skill: e ? e[1 + run.road] : 0, limit: p.kind === 'dungeon' ? LIMIT_DUNGEON : LIMIT, str: pay.str, cards: cardsAt(run, pay.cards.map(c => c === 'minor' ? p.minor || 'N' : c)) };
+  }
+  // The cards a place offers, as things stand now. A kind you hold all of makes way: for the other light piece, then a pawn, then one more strength.
+  // Between the dungeon games a full pair of rooks makes way for the queen instead, once: 1 queen is the limit.
+  function cardsAt(run, want) {
+    const out = [], strong = want.includes('R'), add = c => { if (c && !out.includes(c)) out.push(c); return !!c; }, can = t => room(run, t) && !out.includes(t) && !want.includes(t);
+    for (const c of want) {
+      if (c === 'habit' || room(run, c)) { add(c); continue; }
+      add((c === 'N' || c === 'B') && !strong && can(c === 'N' ? 'B' : 'N') ? (c === 'N' ? 'B' : 'N') : c === 'R' && inDungeon(run) && can('Q') ? 'Q' : can('P') ? 'P' : 'strength');
+    }
+    return strong ? out.sort((x, y) => 'NBRQPs'.indexOf(x[0]) - 'NBRQPs'.indexOf(y[0])) : out;
   }
   const inDungeon = run => run.stop > rowsOf(run);
   const gameNo = run => run.stop - rowsOf(run);             // 1 for the first dungeon game
@@ -121,7 +134,7 @@
     run.notes = null;
     const info = stopInfo(run), s = setup(run, info.enemy), again = run.log.stops.filter(x => x.stop === run.stop).length;
     run.phase = 'fight';
-    run.fight = { start: s.fen, fen: s.fen, ids: s.ids, prom: {}, lost: [], caps: [0], mv: 0, line: [], reps: { [E.key(E.fromFen(s.fen))]: 1 }, limit: info.limit, takeback: run.habits.includes('takeback') ? 1 : 0, prev: null, over: null, last: null, tally: { promote: 0, fork: 0, bishop: 0, castle: 0 }, aid: false, t: now || 0 };
+    run.fight = { start: s.fen, fen: s.fen, ids: s.ids, prom: {}, lost: [], caps: [0], mv: 0, line: [], reps: { [E.key(E.fromFen(s.fen))]: 1 }, limit: info.limit, on: {}, prev: null, over: null, last: null, tally: { promote: 0, fork: 0, bishop: 0, castle: 0 }, aid: false, t: now || 0 };
     run.log.stops.push({ stop: run.stop, kind: info.kind, enc: info.enc, try: again + 1, army: run.army.map(p => p.t + p.s).join(' '), habits: run.habits.join(' '), fen: s.fen, moves: [], secs: [], res: '' });
   }
   const pos = run => E.fromFen(run.fight.fen);
@@ -162,11 +175,23 @@
     for (const [x, y] of [[1, 2], [2, 1], [2, -1], [1, -2], [-1, -2], [-2, -1], [-2, 1], [-1, 2]]) { const f = (s & 7) + x, r = (s >> 3) + y; if (f < 0 || f > 7 || r < 0 || r > 7) continue; const q = r * 8 + f, v = -p.b[q]; if (v === 6 || v === 5 || v === 4 || ((v === 2 || v === 3) && !E.attackers(p, q, -1).length)) n++; }
     return n > 1;
   }
-  function takeBack(run) {
-    const F = run.fight; if (!canTakeBack(run)) return false;
-    Object.assign(F, JSON.parse(F.prev)); F.prev = null; F.takeback--; F.aid = true; curLog(run).moves.push('back'); return true;
+  // ---- habits: each has uses for the whole run. Danger tint and Loose piece mark show until you have moved; Take back undoes your last move. ----
+  const usesOf = (run, k) => (run.uses && run.uses[k]) || 0;
+  const myTurn = run => { const F = run.fight; return !!F && !F.over && pos(run).stm > 0; };
+  const isOn = (run, k) => { const F = run.fight; return !!(F && F.on && F.on[k] === F.mv && myTurn(run)); };
+  const looseNow = run => { const p = pos(run), o = []; for (let s = 0; s < 64; s++) if (p.b[s] > 0 && p.b[s] !== E.K && !E.attackers(p, s, 1).length) o.push(s); return o; };
+  // Why a use cannot be spent now, or '' if it can. A use that would show nothing is never spent.
+  function noUse(run, k) {
+    const F = run.fight; if (!myTurn(run)) return 'wait'; if (isOn(run, k)) return 'on'; if (!usesOf(run, k)) return 'none';
+    if (k === 'takeback' && !F.prev) return 'early'; if (k === 'loose' && !looseNow(run).length) return 'nothing'; return '';
   }
-  const canTakeBack = run => { const F = run.fight; return !!(F && F.takeback > 0 && F.prev && !F.over && pos(run).stm > 0); };
+  function spend(run, k) {
+    if (noUse(run, k)) return false; const F = run.fight, L = curLog(run), at = F.mv; run.uses[k]--;
+    if (k === 'takeback') { Object.assign(F, JSON.parse(F.prev)); F.prev = null; L.moves.push('back'); } else (F.on = F.on || {})[k] = F.mv;
+    F.aid = true; (L.used = L.used || []).push(k + ' ' + at); return true;
+  }
+  const canTakeBack = run => !noUse(run, 'takeback');
+  const takeBack = run => spend(run, 'takeback');
 
   // After a fight: every piece that was captured loses 1 strength, a fair trade included. Promoted pawns earn 1. Fair trades are still counted, for their Mark.
   function settle(run, now) {
@@ -217,18 +242,20 @@
 
   // ---- rewards: first one strength on a piece of your choice, then one card ----
   function offer(run) {
-    const free = shuffle(run, HABITS.filter(h => !run.habits.includes(h))), cards = [], info = stopInfo(run);
-    for (const r of info.cards) { if (r === 'habit') { if (free.length) cards.push('habit:' + free.shift()); } else if (canAdd(run)) cards.push(r); }
+    const info = stopInfo(run), cards = info.cards.map(c => c === 'habit' ? 'habit:' + HABITS[int(run, HABITS.length)] : c);
     run.reward = { cards, str: info.str, of: info.str }; toReward(run);
   }
-  function toReward(run) { const R = run.reward; if (R.str > 0 && canGrow(run).length) run.phase = 'grow'; else if (R.cards.length) run.phase = 'reward'; else { run.notes = null; nextStop(run); } }
+  // an offer made under older rules may hold a piece there is no room for
+  function tidyOffer(run) { const R = run.reward; if (!R || !R.cards || !R.cards.some(c => c.length === 1 && !room(run, c))) return; const h = R.cards.find(c => c.startsWith('habit:')); R.cards = cardsAt(run, R.cards.map(c => c.startsWith('habit:') ? 'habit' : c)).map(c => c === 'habit' ? h : c); }
+  function toReward(run) { const R = run.reward; if (!canGrow(run).length) R.cards = R.cards.filter(c => c !== 'strength'); if (!R.cards.length && !R.extra) R.cards = ['habit:' + HABITS[int(run, HABITS.length)]]; if (R.str > 0 && canGrow(run).length) run.phase = 'grow'; else if (R.cards.length) run.phase = 'reward'; else { run.notes = null; nextStop(run); } }
   function growPiece(run, id) {
     const p = run.phase === 'grow' && run.army.find(x => x.id === id); if (!p || !grow(p)) return false;
     const L = curLog(run); (L.grew = L.grew || []).push(p.t + p.s); run.notes = null; run.reward.str--; toReward(run); return true;
   }
   function takeReward(run, card) {
     if (run.phase !== 'reward' || !run.reward || !run.reward.cards.includes(card)) return false;
-    if (card.startsWith('habit:')) run.habits.push(card.slice(6));
+    if (card === 'strength') { curLog(run).reward = card; run.notes = null; run.reward = { cards: [], str: 1, of: 1, extra: true }; toReward(run); return true; }   // one more strength, on a piece of your choice
+    if (card.startsWith('habit:')) addHabit(run, card.slice(6));
     else if (!addPiece(run, card)) return false;
     curLog(run).reward = card; run.notes = null; nextStop(run); return true;
   }
@@ -267,5 +294,5 @@
     curLog(run).cost = p.t; nextStop(run); return { passed: false, t: p.t, left: p.s, gone };
   }
 
-  root.WP_GAME = { ITEMS, MARKS, TIMBER, LIMIT, LIMIT_DUNGEON, costOf, maxOf, earned, timberOf, timberLines, marksOf, marksWon, AREAS, PAY, HABITS, MAX_STRENGTH, newRun, setup, fairStart, startFight, startPuzzle, move, takeBack, canTakeBack, leaveFight, offer, growPiece, takeReward, addPiece, canAdd, canGrow, grow, puzzleNow, tryPuzzle, nextPuzzle, leavePuzzle, makeMap, placeAt, rowsOf, gamesOf, options, go, infoOf, inDungeon, gameNo, stopInfo, skillOf, pos, end, rnd, sameAnswer };
+  root.WP_GAME = { ITEMS, MARKS, TIMBER, LIMIT, LIMIT_DUNGEON, costOf, maxOf, earned, timberOf, timberLines, marksOf, marksWon, AREAS, PAY, HABITS, USES, FULL, countOf, room, cardsAt, tidyOffer, usesOf, isOn, looseNow, noUse, spend, MAX_STRENGTH, newRun, setup, fairStart, startFight, startPuzzle, move, takeBack, canTakeBack, leaveFight, offer, growPiece, takeReward, addPiece, addHabit, canGrow, grow, puzzleNow, tryPuzzle, nextPuzzle, leavePuzzle, makeMap, placeAt, rowsOf, gamesOf, options, go, infoOf, inDungeon, gameNo, stopInfo, skillOf, pos, end, rnd, sameAnswer };
 })(typeof self !== 'undefined' ? self : globalThis);

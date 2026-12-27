@@ -32,20 +32,13 @@ globalThis.WP_WORDS = {
     enPassantEnemy: 'A rare rule, en passant: your pawn ran two squares past theirs, and theirs took it in passing.',
     promotedYou: 'Promotion: a pawn that reaches the far row becomes a stronger piece.',
     promotedEnemy: 'Their pawn reached the last row and was promoted to a stronger piece.',
-    takeBack: 'Take back',
-    takeBackUsed: 'Move taken back. That was your one for this fight.',
-    takeBackNone: 'No take back left in this fight.',
-    dangerTint: 'Danger tint',
-    dangerTintLine: 'Shaded squares are attacked by the enemy.',
-    looseMark: 'Loose piece mark',
-    looseMarkLine: 'A dot marks each piece of yours that nothing guards.',
-    takeBackLine: 'Undo one move per fight.',
-    addPiece: { P: 'Add a pawn', N: 'Add a knight', B: 'Add a bishop', R: 'Add a rook' },
+    addPiece: { P: 'Add a pawn', N: 'Add a knight', B: 'Add a bishop', R: 'Add a rook', Q: 'Add the queen' },
     addPieceLine: {
       P: 'Steps one square ahead, or two from its home row. Takes one square diagonally ahead.',
       N: 'Jumps in an L: two squares one way, then one to the side. Only it can leap over pieces.',
       B: 'Slides diagonally as far as the way is clear. It never leaves its square color.',
-      R: 'Slides straight along rows and columns as far as the way is clear.'
+      R: 'Slides straight along rows and columns as far as the way is clear.',
+      Q: 'Slides straight or diagonally as far as the way is clear. A real chess set has only one.'
     },
     winMate: 'Checkmate. Their king is attacked with no way out, and the fight is yours.',
     winRout: 'A rout. Only their king is left standing, and that wins the fight.',
@@ -155,9 +148,9 @@ globalThis.WP_WORDS = {
   },
 
   habits: {
-    danger: { name: 'Danger tint', line: 'Shades every square the enemy attacks, so you can see where not to land.' },
-    loose: { name: 'Loose piece mark', line: 'Puts a dot on each piece of yours that nothing guards.' },
-    takeback: { name: 'Take back', line: 'Once per fight, undo your last move.' }
+    danger: { name: 'Danger tint', line: 'Spend a use on any turn: every square the enemy attacks is shaded until you have moved.' },
+    loose: { name: 'Loose piece mark', line: 'Spend a use on any turn: each piece of yours that nothing guards gets a dot until you have moved.' },
+    takeback: { name: 'Take back', line: 'Spend a use after a move you regret, in any fight, and that move is undone.' }
   }
 };
 
@@ -259,29 +252,25 @@ Object.assign(WP_WORDS.ui, {
 Object.assign(WP_WORDS.ui, {
   // front page and the two ways to start
   firstFight: 'Out to the world',
-  startLearner: 'Learner\'s set',
-  startLearnerLine: 'For learning chess. A king, a rook, two pawns and one take back per fight. The enemies are gentler.',
-  startPlayer: 'Player\'s set',
+  startLearner: 'Learner\'s chess set',
+  startLearnerLine: 'For learning chess. A king, a rook, two pawns and 3 take backs for the run. The enemies are gentler.',
+  startPlayer: 'Player\'s chess set',
   startPlayerLine: 'For people who already play. Only a king and a rook, and the enemies are sharper.',
-  startPlayerOpen: 'The player\'s set is open: only a king and a rook, against sharper enemies.',
-  chooseStart: 'Which set?',
-  testIntro: 'Five boards, one try each. Solve four and you may start with the player\'s set.',
-  testPass: '{n} of 5. You already play, so the player\'s set is yours: only a king and a rook.',
-  testFail: '{n} of 5. That means the learner\'s set first. Reach a dungeon and the player\'s set opens.',
+  startPlayerOpen: 'The player\'s chess set is open: only a king and a rook, against sharper enemies.',
+  chooseStart: 'Which chess set?',
+  testIntro: 'Five boards, one try each. Solve four and you may start with the player\'s chess set.',
+  testPass: '{n} of 5. You already play, so the player\'s chess set is yours: only a king and a rook.',
+  testFail: '{n} of 5. That means the learner\'s chess set first. Reach a dungeon and the player\'s opens.',
 
   // the map
   mapTitle: 'The map',
   mapHint: 'Where next? Tap a place to look first.',
-  mapHintFirst: 'Easy paths reach the dungeon. Hard paths win it.',
+  mapHintFirst: 'Easy paths reach the dungeon. Hard paths arrive with rooks.',
   mapHintKeep: 'Every path ends at the dungeon. Tap it to look in.',
   easyName: 'Easy fight',
   hardName: 'Hard fight',
   puzzleName: 'Puzzle bench',
   dungeonName: 'Dungeon',
-  payEasy: 'Pays 1 strength and a card: {minor}, pawn or habit.',
-  payHard: 'Pays 1 strength and a strong card: knight, bishop or rook.',
-  payPuzzle: 'Pays 2 strength and a habit or pawn. Fall short: a piece loses 1.',
-  payDungeon: 'Pays 1 strength and a strong card between games. Win both: a new area.',
   dungeonWaits: '{n} full games in a row, each keeper stronger than the last.',
   walkHere: 'Walk here',
   placeDone: 'You have been here.',
@@ -309,7 +298,7 @@ Object.assign(WP_WORDS.ui, {
 
   // ends
   clearedTitle: 'Dungeon cleared',
-  clearedLine: 'Every keeper beaten, by a set that walked in as almost nothing. Few runs get this far.',
+  clearedLine: 'Every keeper beaten, by a chess set that walked in as almost nothing. Few runs get this far.',
   best: 'Furthest: {place}',
   lossStop: 'This run ends at {place}.',
   lossBoss: 'You reached the dungeon. That is the whole map walked.',
@@ -317,21 +306,23 @@ Object.assign(WP_WORDS.ui, {
 
   // one-time sheet for someone who played an earlier version
   rulesChangedTitle: 'Runs now have a map',
-  rulesChanged: 'Each run now walks a map. You pick your own way up five rows of fights and puzzle benches to a dungeon, where full games wait. Your unfinished run was closed, so a fresh one is waiting. The player\'s set stays open.',
+  rulesChanged: 'Each run now walks a map. You pick your own way up five rows of fights and puzzle benches to a dungeon, where full games wait. Your unfinished run was closed, so a fresh one is waiting. The player\'s chess set stays open.',
 
   rulesTitle: 'The rules',
   rules: [
     'You win a fight by checkmate, or by a rout: taking every enemy piece except the king.',
-    'You lose a fight if you are checkmated or only your king is left. That ends the run, and runs are meant to end. You go back to the world, and the next run draws a new map.',
-    'A run walks up the map, one place per row, five rows. Where the path forks you choose: an easy fight, a hard fight or a puzzle bench.',
+    'You lose a fight if you are checkmated or only your king is left. That ends the run. Timber, Marks and what you bought are kept. Pieces, strength and habits won on the run are not.',
+    'A run is one walk up a new map: five rows, one place each, then the dungeon. At each fork you choose: easy fight, hard fight or puzzle bench.',
     'An easy fight pays 1 strength and a card. A hard fight pays 1 strength and a strong card. A puzzle bench pays 2 strength and a habit or a pawn.',
     'Every piece starts at strength 1, or 2 with the workshop\'s brass, and can grow to 3. A capture costs 1. At strength 1 the piece is gone for the run. Otherwise it sits out the fight and returns weaker.',
     'A fair trade is losing a piece and taking one worth as much or more, just before or after. Sound chess, yet it costs 1 strength.',
-    'Every path ends at the dungeon: full games on home squares, each stronger than the last. Between games you get 1 strength and a strong card. Win them all and the next area opens.',
+    'Every path ends at the dungeon: full games on home squares, each stronger than the last. Between games you get 1 strength and a strong card, and with both rooks in your chess set the queen can be one of them. Win them all and the area is cleared.',
     'Stalemate, the same board three times, or no winner in 50 of your moves (60 in a dungeon) is a draw. No reward, and a dungeon game is played again.',
     'A puzzle bench has three boards and two tries each. Solve two to pass. Fall short and a piece you choose loses 1 strength.',
     'Timber: 1 for each fight or puzzle bench won, 4 for each dungeon game, 5 more for clearing the dungeon, 1 for a sound move in the lesson after a loss. It is yours win or lose, and buys a better start at the workshop.',
     'A Mark is a feat of play, such as a fork or a win with no piece lost. Each is earned once, over any number of runs, and pays 3 to 10 timber.',
+    'A habit has 3 uses for the run, and you choose the turn to spend one. Danger tint and Loose piece mark show until you have moved. Take back undoes your last move. The same card again adds 3 more.',
+    'Your chess set holds no more than a real one: 8 pawns, 2 knights, 2 bishops, 2 rooks and 1 queen. When you have all of a kind, a stop offers something else. A piece lost for good frees its place.',
     'Worth: pawn 1, knight 3, bishop 3, rook 5, queen 9. A pawn that reaches the far row is a stronger piece for that fight, then a pawn again with 1 more strength.'
   ]
 });
@@ -369,10 +360,10 @@ WP_WORDS.places = {
 WP_WORDS.areas = {
   1: {
     name: 'The Home Fields',
-    line: 'Behind the workshop: hen runs, an orchard, a mill, and the tithe barn on the hill.',
-    intro: 'Your set starts small. The wood for the rest is stacked in the tithe barn, and the walnut set keeps the door.',
-    dungeon: 'The Tithe Barn',
-    dungeonAt: 'the Tithe Barn',
+    line: 'Behind the workshop: hen runs, an orchard, a mill, and the old barn on the hill.',
+    intro: 'Your chess set starts small. The wood for the rest is stacked in the old barn, and walnut pieces keep the door.',
+    dungeon: 'The Old Barn',
+    dungeonAt: 'the Old Barn',
     cleared: 'The barn is yours, and so is the seasoned lime stacked inside. At the back, a small door opens on the trees.'
   },
   2: {
@@ -544,7 +535,7 @@ Object.assign(WP_WORDS.ui, {
   coachOn: 'Beginner help: on',
   coachOff: 'Beginner help: off',
   askLessons: 'Show me the first lessons instead',
-  hint: 'Show a hint',
+  hint: 'Show a hint, always free',
   mapHintNew: 'New here? Start with an easy fight. Tap one to look first.',
   coachGoal: 'Your move. To win, take every piece but their king, or checkmate it. Tap one of your pieces to begin.',
   coachMarks: 'Dots are squares this piece can go to. A red ring is a piece it can take. Tap one.',
@@ -556,10 +547,10 @@ Object.assign(WP_WORDS.ui, {
   // the first map sheet, shown once to beginners
   howRunTitle: 'How a run works',
   howRun: [
-    'Pick a path up the map, one place at a time. Every path ends at the dungeon.',
-    'Strength is how many captures it takes to remove a piece from the run. More is better.',
-    'A card is a new piece or a habit. A habit is a small helper you carry, like one take back.',
-    'Losing a fight ends the run. That is normal: you go home with timber and get a new map.'
+    'A run is one walk up the map: five places you pick, then the dungeon and two full games.',
+    'Strength is how many captures it takes to remove a piece from the run. Winning a stop adds to it.',
+    'A card is a new piece or a habit. A habit is a helper with 3 uses, such as taking back a move.',
+    'Losing a fight ends the run. Timber and what you bought stay. Pieces won on the run do not.'
   ]
 });
 
@@ -567,7 +558,7 @@ Object.assign(WP_WORDS.ui, {
 WP_WORDS.spots = {
   workshop: { name: 'The workshop', line: 'The carver\'s bench. Spend timber here on a better start for every run.' },
   yard: { name: 'The practice yard', line: 'Do the first lessons again, see how each piece moves, or look up a chess word.' },
-  area2: { shut: 'The way in is through the Tithe Barn. Clear the Home Fields dungeon first.' },
+  area2: { shut: 'The way in is through the Old Barn. Clear the Home Fields dungeon first.' },
   later: { shut: 'Not cut yet. Nobody has come back to say what is there.' }
 };
 
@@ -579,7 +570,7 @@ WP_WORDS.items = {
   rook: { name: 'A second rook', line: 'Adds a second rook to every run. It slides along rows and columns.' },
   queen: { name: 'The queen', line: 'Adds the queen to every run. It slides straight or diagonally, any distance.' },
   band: { name: 'Brass for every piece', line: 'Every piece joins a run at strength 2, not 1, so one capture does not remove it.' },
-  habit: { name: 'Danger tint, every run', line: 'Start each run with Danger tint, which shades every square the enemy attacks.' }
+  habit: { name: 'Danger tint, every run', line: 'Each run starts with 3 uses. One use shades the squares the enemy attacks until you have moved.' }
 };
 
 // Marks: accomplishments. Each is earned once and pays timber.
@@ -588,7 +579,7 @@ WP_WORDS.marks = {
   whole: { name: 'Not a Splinter', line: 'Win a fight without losing a piece.' },
   castle: { name: 'The Safe Corner', line: 'Castle in a fight you win.' },
   swift: { name: 'Short Work', line: 'Win a fight within 12 of your moves.' },
-  plain: { name: 'Plain Play', line: 'Win a fight with no habit used: no take back, tint and marks off.' },
+  plain: { name: 'Plain Play', line: 'Win a fight without spending a use of any habit.' },
   bench: { name: 'The Clean Bench', line: 'Solve all 3 boards at one puzzle bench.' },
   bishop: { name: 'The Long Diagonal', line: 'Win 3 fights in which your bishop took a piece.' },
   fork: { name: 'The Fork', line: 'In fights you win, 3 times: your knight attacks two pieces at once.' },
@@ -615,7 +606,7 @@ WP_WORDS.glossary = [
   ['castling', 'One move for two pieces: the king slides two squares toward a rook, which hops over it.'],
   ['promotion', 'A pawn that reaches the far row becomes a stronger piece, most often a queen.'],
   ['strength', 'From 1 to 3. Every capture costs a piece 1, fair trade or not. At 1, it leaves the run.'],
-  ['habit', 'A small helper you carry through a run, such as one take back in every fight.'],
+  ['habit', 'A helper with 3 uses for the run, such as a take back. You choose the turn to spend one.'],
   ['timber', 'Wood your runs send home, won or lost. The workshop sells pieces for it.'],
   ['Mark', 'A feat of play, earned once over any number of runs. It pays 3 to 10 timber.']
 ];
@@ -659,3 +650,144 @@ Object.assign(WP_WORDS.ui, {
   tallyTotal: 'In all',
   tallyMark: 'Mark: {name}'
 });
+
+// ==== Round 5: the kinds of stop, how runs work, how squares are named, the helpers, the demo's labels. ====
+(function (W) {
+  'use strict';
+  const U = W.ui;
+
+  // ---- b. the four kinds of stop ----
+  W.kinds = {
+    easy: {
+      gain: '1 strength, then one card: {cards}',
+      cost: 'Captured pieces lose 1 strength. A lost fight ends the run.',
+      pros: 'The gentlest enemy on its row. A steady way to add a knight, a bishop, a pawn or a habit while your chess set is small.',
+      cons: 'It never offers a rook. A small enemy can still capture, and each capture costs that piece 1 strength.'
+    },
+    hard: {
+      gain: '1 strength, then one card: {cards}',
+      cost: 'Sharper enemy, more captures. A lost fight ends the run.',
+      pros: 'Its cards are the strong pieces, and no other stop before the dungeon offers a rook.',
+      cons: 'A bigger, sharper enemy for the same 1 strength. Expect more captures, and a loss ends the run short of the dungeon.'
+    },
+    puzzle: {
+      gain: '2 strength, then one card: {cards}',
+      cost: 'Under two solved: no pay, and a piece you pick loses 1 strength.',
+      pros: 'No enemy, so nothing is captured and the run cannot end here. It pays 2 strength, the most of any stop.',
+      cons: 'The card is only a habit or a pawn. Solve fewer than two boards and there is no pay, and one piece loses 1 strength.'
+    },
+    dungeon: {
+      gain: '1 strength and a strong card between games. Win both to clear it.',
+      cost: 'The two biggest armies. Lose either game and the run ends.',
+      pros: 'The most timber: 4 for each game won and 5 more for winning both. Between the games, 1 strength and a strong card. Hold both rooks and it can be the queen.',
+      cons: 'Two full games against 8 pieces, then 11, besides the king. Lose either and the run ends. A draw is played again.'
+    }
+  };
+
+  // ---- c. the guide to runs ----
+  W.runGuide = {
+    title: 'How runs work',
+    intro: 'A run is one walk through an area. You pick a path up five rows, one place per row, then play two full games in the dungeon. Every run draws a new map.',
+    ends: 'A run ends when you lose a fight, by checkmate or with only your king left. It also ends when you win both dungeon games.',
+    keep: 'Timber, Marks, everything you bought at the workshop, and anything you have opened.',
+    lose: 'The pieces, strength and habits won on that run. The next run starts from your starting chess set plus what you bought.',
+    stopsTitle: 'The four kinds of stop',
+    full: 'Your chess set holds no more than a real one: 8 pawns, 2 knights, 2 bishops, 2 rooks and 1 queen. When you have all of a kind, a stop offers something else.',
+    advice: 'Build first. Take easy fights and puzzle benches while your chess set is small. Try a hard fight for a rook once your pieces can afford a capture or two.'
+  };
+  Object.assign(U, {
+    runGuideOpen: 'How runs work',
+    keepLabel: 'You keep',
+    loseLabel: 'You lose',
+    gainLabel: 'You gain',
+    costLabel: 'It can cost'
+  });
+
+  // ---- d. how squares are named ----
+  W.squares = {
+    title: 'How squares are named',
+    open: 'How squares are named',
+    line: 'Files, ranks, and names like e4. Five short steps.',
+    steps: [
+      { text: 'The board has eight columns. In chess a column is called a file. The files are lettered a to h, from your left to your right.',
+        light: 'files', find: null },
+      { text: 'It has eight rows too. In chess a row is called a rank. The ranks are numbered 1 to 8, starting on your side and counting up.',
+        light: 'ranks', find: null },
+      { text: 'A square is named by its file letter, then its rank number. Try one. Tap e4: along to file e, then up to rank 4.',
+        light: 'none', find: 'e4', done: 'That is e4. Letter first, then number, every time.' },
+      { text: 'The lesson after a loss names squares this way, so reading them helps you follow it. Now tap b7.',
+        light: 'none', find: 'b7', done: 'That is b7: file b, second from your left, and rank 7, close to their side.' },
+      { text: 'One more. Tap g2.',
+        light: 'none', find: 'g2', done: 'That is g2. Low numbers are near you, and high numbers are near them.' }
+    ],
+    wrong: 'That one is {tapped}. You want {want}: find its letter first, then count up to its number.',
+    end: 'That is all of it: file letter, then rank number. The rest of the game says column and row, and means the same thing.'
+  };
+  W.newGlossary = [
+    ['file', 'A column of the board. The eight files are lettered a to h, from your left to your right.'],
+    ['rank', 'A row of the board. The eight ranks are numbered 1 to 8, counting up from your side.'],
+    ['square name', 'File letter, then rank number. e4 is the square on file e and rank 4.']
+  ];
+
+  // ---- e. the demo and the one-time notice ----
+  Object.assign(U, {
+    demoOpen: 'See a chess set grow',
+    demoSkip: 'Skip',
+    demoNext: 'Next',
+    demoAgain: 'Watch again',
+    demoDone: 'Done',
+    demoOffer: 'Show me',
+    newHelpTitle: 'What is new',
+    newRules: 'Habits now have 3 uses for a run, and you choose the turn to spend one. Your chess set holds no more pieces than a real one, and any extra you carry now stay for this run.',
+    newHelpLine: 'The menu has new help: a short demo, how runs work, and how squares are named. The Tithe Barn is now called the Old Barn.'
+  });
+
+  // ---- how the helpers work: on all the time, or used when wanted ----
+  W.helpers = {
+    title: 'Your helpers',
+    line: 'A habit has 3 uses for the run. Tap its button once to see what it does, and again to spend one. The same card again adds 3 more.',
+    rows: [
+      ['danger', 'Danger tint', '3 uses', 'Shades every square the enemy attacks until you have moved. Bought at the workshop, it gives every run 3 uses.'],
+      ['loose', 'Loose piece mark', '3 uses', 'A dot on each piece of yours that nothing guards, until you have moved. If all are guarded, no use is spent.'],
+      ['takeback', 'Take back', '3 uses', 'Undoes your last move, in any fight. The Learner\'s chess set starts each run with 3.'],
+      ['hint', 'Puzzle hint', 'Always free', 'On puzzle boards only, as often as you like. The button shows while Beginner help is on in the menu.']
+    ]
+  };
+  Object.assign(U, {
+    habitNew: '{name}, {n} uses',
+    habitMore: '{name}, {n} more uses',
+    habitHave: 'You have {n} left.',
+    usesLeft: '{name}, uses left: {n}',
+    useAgain: 'Tap again',
+    useAsk: {
+      danger: 'Tap again to shade every square they attack, until you move. Uses left: {n}.',
+      loose: 'Tap again to mark each piece that nothing guards, until you move. Uses left: {n}.',
+      takeback: 'Tap again to undo your last move. Uses left: {n}.'
+    },
+    useDone: {
+      danger: 'Shaded squares are attacked. They show until you move. Uses left: {n}.',
+      loose: 'A dot means nothing guards that piece. It shows until you move. Uses left: {n}.',
+      takeback: 'Move taken back. Uses left on this run: {n}.'
+    },
+    noUse: {
+      on: 'It is showing already, until you move. Nothing spent.',
+      none: 'None left on this run. The same card at a stop adds 3 more.',
+      early: 'No move to undo right now. Nothing spent.',
+      nothing: 'All your pieces are guarded just now. Nothing to mark, nothing spent.'
+    },
+    habitFirst: {
+      danger: 'You carry Danger tint, {n} uses for the run. Tap it on the turn you want it.',
+      loose: 'You carry Loose piece mark, {n} uses for the run. Tap it on the turn you want it.',
+      takeback: 'You carry Take back, {n} uses for the run. Tap it after a move you regret.'
+    },
+    cardHabit: 'a habit',
+    cardMore: 'more strength',
+    cardStrength: 'More strength',
+    cardStrengthLine: 'You have all of a kind that was due here, so one piece you pick gains 1 more strength.',
+    growExtra: 'Strengthen a piece',
+    demoN: 'Demo, {i} of {n}',
+    demoLeft: 'enemy pieces: {n}',
+    demoMine: 'your pieces: {n}',
+    squareN: 'Squares, {i} of {n}'
+  });
+})(globalThis.WP_WORDS);
