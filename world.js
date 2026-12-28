@@ -81,12 +81,29 @@
       return at(112, 210, 1.15, c);
     } },
     area2: { b: [218, 212, 122, 70], k: [246, 282], p: [300, 228], art: function () {
-      var T = [[-50, -2, .95, 0], [-32, -9, 1.1, 1], [-15, 3, .85, 0], [20, -8, 1.1, 0], [37, 2, .9, 2], [52, -7, 1, 0]], c = x('M-56 4Q0 -3 60 4Q0 12 -56 4Z', DEEP, .28), i, t,
-        col = [['#4C9C7E', '#357C68'], [HAY, HAY2], ['#7FA86A', '#5C8A54']];
-      for (i = 0; i < 6; i++) { t = T[i];
-        c += at(t[0], t[1], t[2], l('M-3 0L2 -19M2 0L8 -20M0 0L5 -18', WAL, 2.2) + f('M2 -16L-1 -27L7 -41L17 -45L24 -38L22 -27L14 -16L8 -13Z', col[t[3]][0], 1.8) + x('M17 -45L24 -38L22 -27L14 -16L8 -13L13 -28Z', col[t[3]][1]) + f('M-5 0Q0 -4 6 0Q0 3 -5 0Z', HAY, 1.2)); }
-      c += x('M-12 3H13L10 8H-9Z', DEEP) + l('M-12 3V-9M13 3V-9M-9 8L-12 3M10 8L13 3', WAL, 2.2) + f('M-15 -14H16V-8.5H-15Z', HAY, 1.5) + x('M12 -14h4v5.5h-4Z', HAY2) + l('M1 -24V5', STRAW, 1.6) + l('M-2.5 -24H4.5', RED, 2.2);
-      return at(278, 268, 1, c);
+      var c = '', i, t, col = [['#4C9C7E', '#357C68'], ['#7FA86A', '#5C8A54'], ['#3A8273', '#2A6B5F']],
+        st = function (X, Y, s, k) { var a = col[k]; return at(X, Y, s, l('M-3 0L-7 -21M-1 0L-1 -26M1.5 0L5 -25M3.5 0L10 -19', DEEP, 3.6, 0) + l('M-3 0L-7 -21M-1 0L-1 -26M1.5 0L5 -25M3.5 0L10 -19', WAL3, 1.5) +
+          f('M-13 -19L-10 -30L-2 -36L8 -35L14 -27L13 -18L5 -14L-6 -14Z', a[0], 1.8) + x('M8 -35L14 -27L13 -18L5 -14L0 -14L4 -24Z', a[1]) + f('M-5 0L-3 -3H4L6 0L3 2.4H-3Z', WAL, 1.3)); },
+        B = [[-52, -12, .82, 2], [-36, -18, .9, 0], [-17, -20, .8, 2], [22, -22, .84, 2], [40, -17, .92, 0], [55, -9, .8, 1]], F = [[-45, 2, .86, 1], [50, 6, .8, 2]];
+      // the floor of the wood, its rows on the slant, and the light coming down the same way
+      c += f('M-60 3Q-52 -12 -22 -15Q14 -19 44 -13Q62 -8 62 3Q52 13 14 14Q-38 15 -60 3Z', '#2A5540', 1.6) + x('M-26 -14Q-4 -18 18 -16L-6 14Q-24 14.6 -40 12Z', STRAW, .09) +
+        l('M-50 4L-28 -8M-36 9L-12 -6M18 11L42 -5M34 10L54 -3', STRAW, 1.1, ' opacity=".3"');
+      for (i = 0; i < B.length; i++) { t = B[i]; c += st(t[0], t[1], t[2], t[3]); }
+      // the charcoal clamp and its thread of smoke
+      c += l('M33 -9Q29 -14 33 -19Q37 -24 33 -30', STRAW, 2, ' opacity=".5"') + f('M22 4Q23 -7 33 -8Q43 -7 44 4Z', WAL2, 1.6) + x('M33 -8Q43 -7 44 4H36Q38 -3 33 -8Z', DARK, .5) + l('M26 1Q29 -1.4 32 .6', '#5C8A54', 1.4, 0) + x('M31 -7.4Q33 -9.6 35 -7.4Z', RED);
+      // cordwood
+      c += f('M-38 6V-4H-20V6Z', WAL2, 1.4) + x(ci(-34.6, 3, 2) + ci(-29.6, 3, 2) + ci(-24.6, 3, 2) + ci(-32, -1.2, 2) + ci(-27, -1.2, 2), WOOD) + l('M-39 7V-7M-19 7V-7', WAL3, 1.8);
+      // the Sawpit: the pit, the log on its bearers, the saw standing in the cut
+      c += f('M-17 5H19L16 12H-14Z', EDGE, 1.6) + x('M-9 5H11V12H-9Z', DARK) + x('M-9 5H-5V12H-9ZM7 5H11V12H7Z', BRASS, .6) + l('M-9 5V12M11 5V12', DEEP, 1.4, 0) +
+        f('M-.8 -18H3.2L2.2 10H.2Z', '#DCE8E1', 1.3) + f('M-13 0H-8V5H-13ZM10 0H15V5H10Z', WAL3, 1.4) +
+        f('M-17 -10H17Q21 -10 21 -5Q21 0 17 0H-17Q-20 0 -20 -5Q-20 -10 -17 -10Z', WAL, 1.8) + x('M-19.6 -4H20.6Q20 0 17 0H-17Q-19 0 -19.6 -4Z', WAL2) + f('M17.4 -9.4Q20.6 -9 20.6 -5Q20.6 -1 17.4 -.6Q14.6 -1 14.6 -5Q14.6 -9 17.4 -9.4Z', EDGE, 1.3) +
+        l('M-15 -7H-3M5 -7H11', STRAW, 1.1, ' opacity=".7"') + x('M.2 -10H2.2V0H.2Z', '#DCE8E1') + l('M-3.4 -21H5.8', DEEP, 5, 0) + l('M-3.4 -21H5.8', RED, 2.6);
+      c += f('M-27 13Q-24 7 -19 9Q-15 6 -12 13Z', '#F3DFA8', 1.3);
+      for (i = 0; i < F.length; i++) { t = F[i]; c += st(t[0], t[1], t[2], t[3]); }
+      // a hurdle, and bluebells along the near edge
+      c += f('M24 12V5H38V12Z', HAY, 1.3) + l('M24 7.4H38M24 9.8H38', HAY2, 1, 0) + f('M25 13V3.6L26.4 2L27.8 3.6V13ZM34.2 13V3.6L35.6 2L37 3.6V13Z', WOOD, 1.2);
+      c += x(ci(-56, 9, 1.4) + ci(-51.6, 11.4, 1.4) + ci(-8, 15.4, 1.4) + ci(-3, 16, 1.4) + ci(18, 15, 1.4) + ci(42, 13, 1.4) + ci(58, 9.4, 1.4) + ci(-30, 14.6, 1.4), '#93A4EE');
+      return at(278, 267, 1.07, c);
     } },
     area1: { b: [50, 258, 150, 100], k: [150, 368], p: [169, 247], art: function () {
       var c = f('M52 360Q66 330 102 318L150 324Q146 348 130 364Z', '#3A5242', 1.6) + l('M66 354Q86 334 114 326M84 360Q102 340 132 332M104 362Q120 346 142 340', STRAW, 1.2, ' opacity=".32"') +
@@ -301,6 +318,32 @@
         '<path d="M12 17Q23 6.5 34 14.5M35 8.4V15.2H28.2" fill="none" stroke="' + a + '" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/>';
     }
   };
+  // ---- the Coppice's four ----
+  // a pin: the piece in the middle cannot step off the slant, the king stands behind it
+  GLY.pin = function (a, b) {
+    return '<path d="M10 39L31 18" fill="none" stroke="' + a + '" stroke-width="3" stroke-linecap="round"/><circle cx="10.4" cy="38.6" r="2.6" fill="' + a + '"/>' +
+      '<circle cx="21.6" cy="27.6" r="5.6" fill="' + b + '" stroke="' + a + '" stroke-width="3"/>' +
+      at(34.4, 14.6, .62, '<path d="M-10 -6L-4.5 -1.5L0 -6.5L4.5 -1.5L10 -6L7 8H-7Z" fill="' + b + '" stroke="' + a + '" stroke-width="4.4" stroke-linejoin="round"/><path d="M0 -10.5V-18M-3.8 -14.4H3.8" fill="none" stroke="' + a + '" stroke-width="4.2" stroke-linecap="round"/>');
+  };
+  // a queen taken: her crown on its side
+  GLY.queen = function (a, b) {
+    return at(22.5, 25.5, .9, '<path d="M-12.5 -8L-6 1L-3 -10.5L0 1L3 -10.5L6 1L12.5 -8L8.5 10H-8.5Z" fill="' + b + '" stroke="' + a + '" stroke-width="3.2" stroke-linejoin="round"/>' +
+      '<g fill="' + b + '" stroke="' + a + '" stroke-width="2.4"><circle cx="-12.8" cy="-9.4" r="2.5"/><circle cx="-3" cy="-12.4" r="2.5"/><circle cx="3" cy="-12.4" r="2.5"/><circle cx="12.8" cy="-9.4" r="2.5"/></g>', 62) +
+      '<path d="M9 39.5H39" fill="none" stroke="' + a + '" stroke-width="3.4" stroke-linecap="round"/>';
+  };
+  // the Sawpit cleared: the tiller of the pit saw
+  GLY.pit = function (a, b) {
+    return '<path d="M19.6 22.5H28.4L26.6 41.5H21.4Z" fill="' + b + '" stroke="' + a + '" stroke-width="2.8" stroke-linejoin="round"/>' +
+      '<path d="M28.6 26l3.6 1.6l-3.9 2.2M28.2 31.6l3.4 1.6l-3.7 2.2M27.8 37l3 1.5l-3.3 2" fill="' + b + '" stroke="' + a + '" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M24 22V16.5" fill="none" stroke="' + a + '" stroke-width="5.4" stroke-linecap="round"/><path d="M12 8.5H36Q38.5 8.5 38.5 11.75Q38.5 15 36 15H12Q9.5 15 9.5 11.75Q9.5 8.5 12 8.5Z" fill="' + b + '" stroke="' + a + '" stroke-width="3" stroke-linejoin="round"/>';
+  };
+  // both areas in one run: a road in at the barn door and out among the trees
+  GLY.through = function (a, b) {
+    return '<path d="M26.5 29Q33 28.5 35.6 23" fill="none" stroke="' + a + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 5"/>' +
+      '<path d="M36 22V15.5" stroke="' + a + '" stroke-width="2.8" stroke-linecap="round"/><path d="M36 5L41.4 8.2L41.6 14L36 17L30.4 14L30.6 8.2Z" fill="' + b + '" stroke="' + a + '" stroke-width="2.6" stroke-linejoin="round"/>' +
+      '<path d="M7.5 34V22.5L17 15L26.5 22.5V34Z" fill="' + b + '" stroke="' + a + '" stroke-width="3" stroke-linejoin="round"/><path d="M13.6 34V26H20.4V34Z" fill="' + a + '" stroke="' + a + '" stroke-width="2" stroke-linejoin="round"/>' +
+      '<path d="M17 37V42.5" fill="none" stroke="' + a + '" stroke-width="3" stroke-linecap="round" stroke-dasharray="0.1 5"/><path d="M36 26.5V26.6" stroke="' + a + '" stroke-width="3" stroke-linecap="round"/>';
+  };
   function mark(id, won) {
     var g = GLY[id] || GLY.plain;
     return '<svg class="wp-mark' + (won ? ' won' : '') + '" viewBox="0 0 48 48" aria-hidden="true">' + (won ?
@@ -314,6 +357,7 @@
   function item(id) {
     var A = globalThis.WP_ART, s = '<svg class="wp-item" viewBox="0 0 72 72" aria-hidden="true">', t = { pawn: 'P', bishop: 'B', knight: 'N', rook: 'R', queen: 'Q' }[id];
     if (t) s += use(t, 2, 6, 64) + plus();
+    else if (id === 'brass2') s += use('R', -5, 0, 56) + (A && A.bands ? at(-5, 0, .56, A.bands('R', 2)) : '') + use('N', 18, 10, 62) + (A && A.bands ? at(18, 10, .62, A.bands('N', 2)) : '');
     else if (id === 'band') s += use('R', 4, 4, 66) + (A && A.bands ? at(4, 4, .66, A.bands('R', 1)) : '');
     else s += A && A.emblem ? A.emblem('danger').replace('<svg class="wp-svg wp-emblem"', '<svg x="4" y="4" width="64" height="64"') : '';
     return s + '</svg>';

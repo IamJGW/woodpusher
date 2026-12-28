@@ -295,3 +295,15 @@ html,body,#app{height:100%}
 .prologue .links,.quiz .links{justify-content:space-between}
 .quiz.hinted{--board-max:min(100%,calc(100dvh - 312px - var(--safe-t) - var(--safe-b)))}
 @media (max-height:600px){.prologue{--board-max:min(100%,calc(100dvh - 304px))}.quiz.hinted{--board-max:min(100%,calc(100dvh - 306px))}.prologue .say,.quiz .say{font-size:15px;line-height:1.24}.prologue .card.talk,.quiz .card.talk{margin-top:7px;padding:9px 13px}.prologue .foot,.quiz .foot{padding-top:6px}}
+
+/* ---------- area 2: the saved chess set, the choice behind the Old Barn, strength or a card ---------- */
+.army.kept{flex-wrap:wrap;justify-content:center;gap:4px 6px;padding:4px 8px;min-height:0}.sheet .army.kept{margin:8px 0 2px}
+.army.big.kept .unit{width:52px}.army.big.kept .unit .wp-svg:first-child{width:50px;height:50px}.army.big.kept.many .unit{width:44px}.army.big.kept.many .unit .wp-svg:first-child{width:42px;height:42px}.army.big.kept .unit .wp-svg.wp-pips{height:11px;width:34px}
+.sheet .count{text-align:center}.usesrow{display:flex;flex-wrap:wrap;justify-content:center;gap:4px 14px;font-size:14px;font-weight:700;margin:4px 0}.usesrow span{display:inline-flex;align-items:center;gap:5px}.usesrow .wp-emblem{width:22px;height:22px}
+.after .pick.set{display:block;min-height:0;padding:9px 10px 8px;flex:none}.after .setrow{display:flex;align-items:baseline;justify-content:space-between;gap:8px;padding:0 4px}.after .setrow .sub{margin:0;font-size:14px}.after .pick .army.kept{justify-content:flex-start}.after .pick .unit{width:42px}.after .pick .unit .wp-svg:first-child{width:40px;height:40px}.after .pick .usesrow{justify-content:flex-start;padding:0 6px}
+.after .walkline{padding:4px 18px 8px;text-align:center;flex:none}.after .foot .btn.off{pointer-events:none}
+.picks.four{gap:8px}.picks.four .pick{min-height:78px;grid-template-columns:58px 1fr;padding:6px 12px 6px 8px}.picks.four .pick .art{width:58px;height:58px}.picks.four .pick .sub{font-size:13.5px;line-height:1.25;margin-top:1px}
+@media (max-height:600px){.picks.four{gap:6px}.picks.four .pick{min-height:62px;grid-template-columns:46px 1fr}.picks.four .pick .art{width:46px;height:46px}.after .walkline{display:none}}
+@media (max-height:760px){.picks.four .pick{min-height:64px;grid-template-columns:46px 1fr;padding:5px 12px 5px 7px}.picks.four .pick .art{width:46px;height:46px;padding:3px}.picks.four .pick .h3{font-size:16.5px}.picks.four .pick .sub{font-size:13px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}}
+@media (max-height:820px){.after .both .pick .unit{width:34px}.after .both .pick .unit .wp-svg:first-child{width:32px;height:32px}.after .both .pick .unit .wp-svg.wp-pips{width:28px;height:9px}.after .both .army.kept{gap:2px 5px;padding:2px 4px}.after .both .pick .usesrow{font-size:13px;margin:1px 0}.after .both .pick .usesrow .wp-emblem{width:18px;height:18px}.after .both .pick.set{padding:6px 9px 5px}.after .both .unit .times{right:-13px;top:2px}}
+@media (min-height:601px) and (max-height:740px){.quiz .card.talk{margin-top:7px;padding:8px 13px}.quiz .say{font-size:15px;line-height:1.27}}

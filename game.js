@@ -11,7 +11,16 @@
     rows: 5,
     easy: [[['fence', 'PPP', 0, 1], ['hens', 'PPPP', 0, 1]], [['stile', 'PPPP', 0, 1], ['colt', 'NPP', 0, 2]], [['colt2', 'NPPP', 1, 2], ['ferret', 'BPPP', 1, 2]], [['pair', 'NBPP', 1, 2], ['orchard', 'BPPPP', 1, 3]], [['pair2', 'NBPPP', 1, 3], ['cart', 'RPPP', 1, 3]]],
     hard: [[['colt3', 'NPPP', 1, 2], ['ram', 'BPPP', 1, 2]], [['yoke', 'NBPPP', 1, 3], ['mill', 'RPPP', 1, 3]], [['twins', 'NNPPPP', 2, 4], ['mill2', 'RNPPP', 2, 4]], [['forge', 'RBPPPP', 3, 4], ['twins2', 'NNBPPPP', 3, 4]], [['gate', 'RNBPPPP', 3, 4], ['ox', 'RRPPPPP', 3, 4]]],
-    dungeon: [['keeper1', 'RBNPPPPP', 2, 3], ['keeper2', 'RRBNNPPPPPP', 4, 4]] } };
+    dungeon: [['keeper1', 'RBNPPPPP', 2, 3], ['keeper2', 'RRBNNPPPPPP', 4, 4]] },
+  // Area 2, the Coppice. A run gets here with what an Old Barn win left it: on foot at once, or later from the saved chess set. Nothing is mended or refilled on the way in.
+  // paths 'slant': every path steps sideways, the sides to the middle and the middle to a side. Take that one word out and the paths are drawn as in area 1.
+  // either: a win pays strength or a card, never both. Enemy queens stand at green, stray and rim, before the Sawpit's own.
+  2: {
+    rows: 5, paths: 'slant', either: true, puzzles: 'coppice', timber: { place: 2, game: 5, clear: 10, care: 1 },
+    pay: { easy: { str: 1, cards: ['B', 'P', 'habit'] }, hard: { str: 2, cards: ['N', 'B', 'R'] }, puzzle: { str: 2, cards: ['habit', 'P'] }, dungeon: { str: 2, cards: ['N', 'B', 'R'] } },
+    easy: [[['hazel', 'BBPPP', 2, 3]], [['ride', 'RBPPPP', 2, 3]], [['bodger', 'NBBPPPP', 2, 3]], [['deer', 'RBNPPPPP', 3, 3]], [['stray', 'QBPPP', 2, 3]]],
+    hard: [[['hurdle', 'BBNPPPP', 3, 4]], [['cord', 'RBBPPPPP', 3, 4]], [['clamp', 'RRBBPPPP', 3, 4]], [['green', 'QBBPPPPP', 3, 4]], [['rim', 'QRBNPPPPPP', 4, 4]]],
+    dungeon: [['sawyer1', 'RRBBNPPPPPP', 3, 3], ['sawyer2', 'QRRBBNPPPPPPP', 3, 3]] } };     // both at skill 3: at 4 a chess set with everything bought cleared the Sawpit only about half the time (Dec 28)
   const PAY = { easy: { str: 1, cards: ['minor', 'P', 'habit'] }, hard: { str: 1, cards: ['N', 'B', 'R'] }, puzzle: { str: 2, cards: ['habit', 'P'] }, dungeon: { str: 1, cards: ['N', 'B', 'R'] } };
   // Habits are helpers with a few uses for the run. The player spends one on a turn of their choice. A card, the Learner's start and the Workshop each give USES more.
   const HABITS = ['danger', 'loose', 'takeback'], USES = 3;
@@ -21,10 +30,12 @@
   // Between runs: timber buys things in the Workshop, and nothing else is needed.
   // An item is taken into a run by naming it in newRun's kit, once for each copy. max = how many can be bought, more = what each further copy adds to the price.
   // Everything bought comes along, up to a whole chess set and no more. Without a kit a run is the bare starting set.
-  const ITEMS = { pawn: { cost: 10, max: 8, more: 3, piece: 'P' }, bishop: { cost: 35, max: 2, more: 15, piece: 'B' }, knight: { cost: 35, max: 2, more: 15, piece: 'N' }, rook: { cost: 70, piece: 'R' }, queen: { cost: 110, piece: 'Q' }, band: { cost: 50 }, habit: { cost: 20 } };
+  const ITEMS = { pawn: { cost: 10, max: 8, more: 3, piece: 'P' }, bishop: { cost: 35, max: 2, more: 15, piece: 'B' }, knight: { cost: 35, max: 2, more: 15, piece: 'N' }, rook: { cost: 70, piece: 'R' }, queen: { cost: 110, piece: 'Q' }, band: { cost: 50 }, brass2: { cost: 120 }, habit: { cost: 20 } };
   // Marks are accomplishments. Each is earned once, over any number of runs: [how many times, the timber it pays].
-  const MARKS = { promote: [1, 3], whole: [1, 3], castle: [1, 3], swift: [1, 3], plain: [1, 3], bench: [1, 3], bishop: [3, 5], fork: [3, 5], trade: [5, 5], mate: [3, 5], sound: [3, 5], hard: [5, 5], keeper: [1, 5], clear: [1, 10] }, SWIFT = 12;
+  const MARKS = { promote: [1, 3], whole: [1, 3], castle: [1, 3], swift: [1, 3], plain: [1, 3], bench: [1, 3], bishop: [3, 5], fork: [3, 5], trade: [5, 5], mate: [3, 5], sound: [3, 5], hard: [5, 5], keeper: [1, 5], clear: [1, 10], pin: [3, 5], queen: [1, 5], pit: [1, 5], through: [1, 10] }, SWIFT = 12;
   const TIMBER = { place: 1, game: 3, clear: 5, sound: 1 };
+  // what an area pays: a place, that much more for a dungeon game, for clearing it, and for a fight won with no piece of yours taken
+  const woodOf = area => Object.assign({}, TIMBER, { care: 0 }, (AREAS[area] || {}).timber);
   const costOf = (k, have) => ITEMS[k].cost + (ITEMS[k].more || 0) * (have || 0), maxOf = k => ITEMS[k].max || 1;
 
   // random numbers live in the run, so a reloaded page continues with the same ones
@@ -34,15 +45,55 @@
 
   function newRun(o) {
     const run = { n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, rng: (o.seed ^ 0x9E3779B9) >>> 0, area: o.area || 1, stop: 0, at: null, path: [], map: null, phase: 'map', army: [], nextId: 1, habits: [], uses: {}, fight: null, puzzle: null, reward: null,
-      seenPuzzles: (o.seenPuzzles || []).slice(), log: { rules: 5, area: o.area || 1, n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, from: o.from || '', start: o.now || 0, stops: [] } };
-    if ((o.kit || []).includes('band')) run.brass = true;      // every piece of this run starts at strength 2
-    for (const t of run.road === 1 ? ['R', 'P', 'P'] : ['R']) addPiece(run, t);
-    if (run.road === 1) addHabit(run, 'takeback');
-    const kit = o.kit || [];
-    for (const k of kit) { const I = ITEMS[k]; if (I && I.piece) addPiece(run, I.piece); }
-    if (kit.includes('habit')) addHabit(run, 'danger');
-    if (kit.length) run.log.kit = kit.slice();
+      seenPuzzles: (o.seenPuzzles || []).slice(), log: { rules: 6, area: o.area || 1, n: o.n || 1, road: o.road || 1, seed: o.seed >>> 0, from: o.from || '', start: o.now || 0, stops: [] } };
+    if (o.set) join(run, o.set, o.from); else {
+      if ((o.kit || []).includes('band')) run.brass = true;      // every piece of this run starts at strength 2
+      for (const t of run.road === 1 ? ['R', 'P', 'P'] : ['R']) addPiece(run, t);
+      if (run.road === 1) addHabit(run, 'takeback');
+      const kit = o.kit || [];
+      for (const k of kit) { const I = ITEMS[k]; if (I && I.piece) addPiece(run, I.piece); }
+      if (kit.includes('habit')) addHabit(run, 'danger');
+      if (kit.includes('brass2')) for (const p of run.army) if (p.t !== 'P') p.s = MAX_STRENGTH;    // the pieces it starts with. A card joins as before
+      if (kit.length) run.log.kit = kit.slice();
+    }
     run.map = makeMap(run); return run;
+  }
+
+  // ---- a chess set that came through the Old Barn: { army: ['R2', 'P1'], habits, uses, brass, road }. It can start the next area as often as the player likes. ----
+  const byWorth = (x, y) => 'QRBNP'.indexOf(x[0]) - 'QRBNP'.indexOf(y[0]) || y[1] - x[1];
+  const setOf = run => ({ army: run.army.map(p => p.t + p.s).sort(byWorth), habits: run.habits.slice(), uses: Object.assign({}, run.uses), brass: !!run.brass, road: run.road, n: run.n });
+  function join(run, set, from) {
+    run.road = run.log.road = set.road; if (set.brass) run.brass = true;
+    for (const x of set.army.slice().sort(byWorth)) { const p = addPiece(run, x[0]); if (p) p.s = Math.min(MAX_STRENGTH, +x[1]); }
+    run.habits = (set.habits || []).slice(); run.uses = Object.assign({}, set.uses); run.log.set = run.army.map(p => p.t + p.s).join(' '); run.log.entry = from === 'walk' ? 'walk' : 'saved';
+  }
+  const strengthIn = set => set.army.reduce((n, x) => n + +x[1], 0);
+  const powerOf = set => set.army.reduce((n, x) => n + WORTH[TYPE[x[0]]] * (1 + +x[1]) / 2, 0);     // only to tell which of a player's past wins left the most
+  // The chess set an earlier Old Barn win left, read back from its log: the last game is played through again and its losses are taken off. Which of two like pieces was lost is not on the log, so one that fits the count of pieces weakened and gone is used.
+  function setFromLog(log) {
+    const L = log && log.ended === 'cleared' && (log.area || 1) === 1 && log.stops && log.stops[log.stops.length - 1]; if (!L || L.kind !== 'dungeon' || L.res !== 'W' || !L.army || !L.fen) return null;
+    const line = []; for (const u of L.moves) if (u === 'back') line.splice(-2); else line.push(u);
+    const p = E.fromFen(L.fen), took = [], pro = new Set(); let up = 0;
+    for (const u of line) {
+      const m = E.parse(p, u); if (!m) return null; const f = from(m), t = to(m), mine = p.stm > 0, s = flag(m) === E.FLAG_EP ? t - 8 * p.stm : t;
+      if (!mine && p.b[s] > 0) { took.push(pro.has(s) ? 'P' : LET[p.b[s]]); pro.delete(s); }
+      if (mine) { const was = pro.delete(f); if (was || promo(m)) pro.add(t); } E.make(p, m);
+    }
+    up = pro.size; const list = L.army.split(' ').map(x => ({ t: x[0], s: +x[1] })), gone = L.gone == null ? -1 : L.gone, weak = L.weaker == null ? -1 : L.weaker; let best = null;
+    (function pick(i, g, w) {                              // every way to spread the losses, until one fits the counts on the log
+      if (best) return; if (i === took.length) { if (gone < 0 || (g === gone && w === weak)) best = list.map(x => ({ t: x.t, s: x.s, hit: x.hit })); return; }
+      const tried = new Set(); for (const x of list) if (x.t === took[i] && !x.hit && !tried.has(x.s)) {
+        tried.add(x.s); x.hit = 1; x.s--; pick(i + 1, g + (x.s ? 0 : 1), w + (x.s ? 1 : 0)); x.s++;
+        if (gone >= 0 && gone + weak < took.length) pick(i + 1, g, w); x.hit = 0;       // older rules let a fair trade off
+      }
+    })(0, 0, 0);
+    if (!best) return null;
+    for (const x of best.filter(x => x.t === 'P' && !x.hit).sort((x, y) => x.s - y.s).slice(0, up)) x.s = Math.min(MAX_STRENGTH, x.s + 1);
+    const uses = {}, add = (k, n) => { uses[k] = (uses[k] || 0) + n; }, kit = log.kit || []; if ((log.road || 1) === 1) add('takeback', USES); if (kit.includes('habit')) add('danger', USES);
+    for (const s of log.stops) { if (/^habit:/.test(s.reward || '')) add(s.reward.slice(6), USES); for (const u of s.used || []) add(u.split(' ')[0], -1); }
+    const habits = (L.habits || '').split(' ').filter(Boolean), out = {}; for (const k of habits) out[k] = uses[k] == null ? USES : Math.max(0, uses[k]);
+    const n = {}, army = best.filter(x => x.s > 0).map(x => x.t + x.s).sort(byWorth).filter(x => (n[x[0]] = (n[x[0]] || 0) + 1) <= FULL[x[0]]);
+    return army.length ? { army, habits, uses: out, brass: kit.includes('band'), road: log.road || 1, n: log.n } : null;
   }
   const addHabit = (run, k) => { if (!run.habits.includes(k)) run.habits.push(k); run.uses[k] = (run.uses[k] || 0) + USES; };
   function addPiece(run, t) { if (!room(run, t)) return null; const p = { id: run.nextId++, t, s: run.brass ? 2 : 1 }; run.army.push(p); return p; }
@@ -52,12 +103,17 @@
   // ---- the map: places[row][lane] = { id, row, lane, kind, enc, pay, next: [lanes in the next row] } ----
   const PATTERNS = [[[0, 1], [1, 2], [2]], [[0], [0, 1], [1, 2]], [[0, 1], [1], [1, 2]], [[0, 1], [1, 2], [2]], [[0], [0, 1, 2], [2]]];   // never crossing
   function makeMap(run) {
-    const A = AREAS[run.area], places = []; let before = null, pat = -1;
+    const A = AREAS[run.area]; for (;;) { const places = draw(run, A); if (A.paths !== 'slant' || places[0].some(p => gentle(places, p))) return places; }
+  }
+  const SLANT = [[1], [0, 2], [1]];
+  const gentle = (M, p) => p.kind !== 'hard' && (p.row === M.length || p.next.some(l => gentle(M, M[p.row][l])));      // a way on from here with no hard fight
+  function draw(run, A) {
+    const places = [], slant = A.paths === 'slant'; let before = null, pat = -1;
     for (let r = 0; r < A.rows; r++) {
       let kinds; do kinds = shuffle(run, ['easy', 'hard', 'puzzle']); while (before && kinds.some((k, i) => k === 'puzzle' && before[i] === k)); before = kinds;
       let q; do q = int(run, PATTERNS.length); while (q === pat); pat = q;
-      const minor = int(run, 2) ? 'N' : 'B';
-      places.push(kinds.map((kind, lane) => ({ id: r * 3 + lane + 1, row: r + 1, lane, kind, enc: kind === 'puzzle' ? 0 : int(run, A[kind][r].length), minor, next: r < A.rows - 1 ? PATTERNS[q][lane].slice() : [] })));
+      const minor = int(run, 2) ? 'N' : 'B', ways = slant ? SLANT : PATTERNS[q];
+      places.push(kinds.map((kind, lane) => ({ id: r * 3 + lane + 1, row: r + 1, lane, kind, enc: kind === 'puzzle' ? 0 : int(run, A[kind][r].length), minor, next: r < A.rows - 1 ? ways[lane].slice() : [] })));
     }
     return places;
   }
@@ -72,8 +128,8 @@
   }
   // what waits at a place: { kind, enc, enemy, skill, limit, str, cards }
   function infoOf(run, p, game) {
-    const A = AREAS[run.area], pay = PAY[p.kind], e = p.kind === 'puzzle' ? null : p.kind === 'dungeon' ? A.dungeon[game || 0] : A[p.kind][p.row - 1][p.enc];
-    return { kind: p.kind, enc: e ? e[0] : 'bench', enemy: e ? e[1] : '', skill: e ? e[1 + run.road] : 0, limit: p.kind === 'dungeon' ? LIMIT_DUNGEON : LIMIT, str: pay.str, cards: cardsAt(run, pay.cards.map(c => c === 'minor' ? p.minor || 'N' : c)) };
+    const A = AREAS[run.area], pay = (A.pay || PAY)[p.kind], e = p.kind === 'puzzle' ? null : p.kind === 'dungeon' ? A.dungeon[game || 0] : A[p.kind][p.row - 1][p.enc];
+    return { kind: p.kind, enc: e ? e[0] : 'bench', enemy: e ? e[1] : '', skill: e ? e[1 + run.road] : 0, limit: p.kind === 'dungeon' ? LIMIT_DUNGEON : LIMIT, str: pay.str, either: !!A.either, cards: cardsAt(run, pay.cards.map(c => c === 'minor' ? p.minor || 'N' : c)).filter(c => !A.either || c !== 'strength') };
   }
   // The cards a place offers, as things stand now. A kind you hold all of makes way: for the other light piece, then a pawn, then one more strength.
   // Between the dungeon games a full pair of rooks makes way for the queen instead, once: 1 queen is the limit.
@@ -134,7 +190,7 @@
     run.notes = null;
     const info = stopInfo(run), s = setup(run, info.enemy), again = run.log.stops.filter(x => x.stop === run.stop).length;
     run.phase = 'fight';
-    run.fight = { start: s.fen, fen: s.fen, ids: s.ids, prom: {}, lost: [], caps: [0], mv: 0, line: [], reps: { [E.key(E.fromFen(s.fen))]: 1 }, limit: info.limit, on: {}, prev: null, over: null, last: null, tally: { promote: 0, fork: 0, bishop: 0, castle: 0 }, aid: false, t: now || 0 };
+    run.fight = { start: s.fen, fen: s.fen, ids: s.ids, prom: {}, lost: [], caps: [0], mv: 0, line: [], reps: { [E.key(E.fromFen(s.fen))]: 1 }, limit: info.limit, on: {}, prev: null, over: null, last: null, tally: { promote: 0, fork: 0, bishop: 0, castle: 0, pin: 0, queen: 0 }, aid: false, t: now || 0 };
     run.log.stops.push({ stop: run.stop, kind: info.kind, enc: info.enc, try: again + 1, army: run.army.map(p => p.t + p.s).join(' '), habits: run.habits.join(' '), fen: s.fen, moves: [], secs: [], res: '' });
   }
   const pos = run => E.fromFen(run.fight.fen);
@@ -154,11 +210,12 @@
       if (!mine) { const l = { id: F.ids[cs], v: WORTH[cv], mv: F.mv, t: LET[cv] }; F.lost.push(l); if (F.caps[F.mv] >= l.v) ev.fair = l.id; }
     }
     if (mine) { const l = F.lost[F.lost.length - 1]; if (l && cv && l.mv === F.mv - 1 && F.caps[F.mv] >= l.v && !(F.caps[l.mv] >= l.v)) ev.fair = l.id; }   // you took back full value
+    const pinned = mine && cv && cv !== -E.K && !E.inCheck(p, -1) && (() => { const q = E.clone(p); q.b[cs] = 0; return E.inCheck(q, -1); })();     // it could not step off the line to its own king
     if (cv) delete F.ids[cs];
     if (mine) { const id = F.ids[f]; delete F.ids[f]; if (id) { F.ids[t] = id; if (promo(m)) F.prom[id] = LET[promo(m)]; } if (ev.castle) { const r = F.ids[ev.castle.from]; delete F.ids[ev.castle.from]; if (r) F.ids[ev.castle.to] = r; } }
     E.make(p, m); F.fen = E.toFen(p); F.line.push(u); F.last = [f, t]; F.t = now || 0; L.moves.push(u);
     if (mine && F.tally) {
-      const T = F.tally; if (ev.promo) T.promote++; if (ev.castle) T.castle = 1; if (ev.cap && ev.piece === 'B') T.bishop++;
+      const T = F.tally; if (ev.promo) T.promote++; if (ev.castle) T.castle = 1; if (ev.cap && ev.piece === 'B') T.bishop++; if (pinned) T.pin = (T.pin || 0) + 1; if (ev.cap && ev.cap.t === 'Q') T.queen = (T.queen || 0) + 1;
       if (ev.piece === 'N' && forks(p, t)) { T.fork++; ev.fork = true; }
     }
     const k = E.key(p); F.reps[k] = (F.reps[k] || 0) + 1;
@@ -204,25 +261,26 @@
     for (const id in F.prom) { const p = run.army.find(x => x.id === +id); if (p && !F.lost.some(l => l.id === p.id)) notes.push({ k: grow(p) ? 'promotedBack' : 'promotedFull', id: p.id, t: 'P', left: p.s }); }
     run.army = run.army.filter(p => p.s > 0);
     F.notes = notes; Object.assign(L, { res: F.over.r, how: F.over.how, mv: F.mv, lost: F.lost.length, weaker: notes.filter(n => n.k === 'weaker').length, gone: notes.filter(n => n.k === 'gone').length });
-    if (F.over.r === 'W' && F.tally) L.marks = { promote: F.tally.promote, fork: F.tally.fork, bishop: F.tally.bishop ? 1 : 0, castle: F.tally.castle || 0, trade: trades, plain: F.aid ? 0 : 1 };
+    if (F.over.r === 'W' && F.tally) L.marks = { promote: F.tally.promote, fork: F.tally.fork, bishop: F.tally.bishop ? 1 : 0, castle: F.tally.castle || 0, trade: trades, plain: F.aid ? 0 : 1, pin: F.tally.pin || 0, queen: F.tally.queen || 0 };
     if (F.over.r === 'L') end(run, 'lost', now);
   }
   // What a run has earned so far, read from its log. earned() is one place or dungeon game; timberOf() is the whole run.
-  const earned = s => s && s.res === 'W' ? TIMBER.place + (s.kind === 'dungeon' ? TIMBER.game : 0) : 0;
-  function timberOf(log) { let t = 0; for (const s of log.stops) t += earned(s); return t + (log.ended === 'cleared' ? TIMBER.clear : 0) + (log.lesson && log.lesson.ok ? TIMBER.sound : 0); }
+  const careOf = (s, area) => s.kind !== 'puzzle' && s.lost === 0 ? woodOf(area).care : 0;
+  const earned = (s, area) => { if (!s || s.res !== 'W') return 0; const T = woodOf(area || 1); return T.place + (s.kind === 'dungeon' ? T.game : 0) + careOf(s, area || 1); };
+  function timberOf(log) { const T = woodOf(log.area || 1); let t = 0; for (const s of log.stops) t += earned(s, log.area); return t + (log.ended === 'cleared' ? T.clear : 0) + (log.lesson && log.lesson.ok ? T.sound : 0); }
   // The same, line by line, for the page: [kind, how many, timber]
   function timberLines(log) {
-    const w = log.stops.filter(s => s.res === 'W'), a = w.filter(s => s.kind !== 'dungeon').length, d = w.length - a, l = [];
-    if (a) l.push(['place', a, a * TIMBER.place]); if (d) l.push(['game', d, d * (TIMBER.place + TIMBER.game)]); if (log.ended === 'cleared') l.push(['clear', 1, TIMBER.clear]); if (log.lesson && log.lesson.ok) l.push(['sound', 1, TIMBER.sound]); return l;
+    const T = woodOf(log.area || 1), w = log.stops.filter(s => s.res === 'W'), a = w.filter(s => s.kind !== 'dungeon').length, d = w.length - a, c = w.filter(s => careOf(s, log.area || 1)).length, l = [];
+    if (a) l.push(['place', a, a * T.place]); if (d) l.push(['game', d, d * (T.place + T.game)]); if (c) l.push(['care', c, c * T.care]); if (log.ended === 'cleared') l.push(['clear', 1, T.clear]); if (log.lesson && log.lesson.ok) l.push(['sound', 1, T.sound]); return l;
   }
   function marksOf(log) {
     const m = {}, add = (k, n) => { if (n) m[k] = (m[k] || 0) + n; };
     for (const s of log.stops) {
       if (s.res !== 'W') continue; if (s.kind === 'puzzle') { if (s.boards && s.boards.length === 3 && s.boards.every(b => b.ok)) add('bench', 1); continue; }
       for (const k in s.marks || {}) add(k, s.marks[k]);
-      if (s.how === 'mate') add('mate', 1); if (s.lost === 0) add('whole', 1); if (s.mv <= SWIFT) add('swift', 1); if (s.kind === 'hard') add('hard', 1); if (s.kind === 'dungeon') add('keeper', 1);
+      if (s.how === 'mate') add('mate', 1); if (s.lost === 0) add('whole', 1); if (s.mv <= SWIFT) add('swift', 1); if (s.kind === 'hard') add('hard', 1); if (s.kind === 'dungeon') add(log.area === 2 ? 'pit' : 'keeper', 1);
     }
-    if (log.ended === 'cleared') add('clear', 1); if (log.lesson && log.lesson.ok) add('sound', 1); return m;
+    if (log.ended === 'cleared') { if (log.area !== 2) add('clear', 1); else if (log.entry === 'walk') add('through', 1); } if (log.lesson && log.lesson.ok) add('sound', 1); return m;
   }
   // Marks completed by this log, given the counts from before it
   const marksWon = (was, log) => { const m = marksOf(log); return Object.keys(MARKS).filter(k => m[k] && (was[k] || 0) < MARKS[k][0] && (was[k] || 0) + m[k] >= MARKS[k][0]); };
@@ -243,7 +301,7 @@
   // ---- rewards: first one strength on a piece of your choice, then one card ----
   function offer(run) {
     const info = stopInfo(run), cards = info.cards.map(c => c === 'habit' ? 'habit:' + HABITS[int(run, HABITS.length)] : c);
-    run.reward = { cards, str: info.str, of: info.str }; toReward(run);
+    run.reward = info.either ? { cards: ['strength'].concat(cards), str: 0, of: 0, give: info.str, either: true } : { cards, str: info.str, of: info.str }; toReward(run);
   }
   // an offer made under older rules may hold a piece there is no room for
   function tidyOffer(run) { const R = run.reward; if (!R || !R.cards || !R.cards.some(c => c.length === 1 && !room(run, c))) return; const h = R.cards.find(c => c.startsWith('habit:')); R.cards = cardsAt(run, R.cards.map(c => c.startsWith('habit:') ? 'habit' : c)).map(c => c === 'habit' ? h : c); }
@@ -254,7 +312,7 @@
   }
   function takeReward(run, card) {
     if (run.phase !== 'reward' || !run.reward || !run.reward.cards.includes(card)) return false;
-    if (card === 'strength') { curLog(run).reward = card; run.notes = null; run.reward = { cards: [], str: 1, of: 1, extra: true }; toReward(run); return true; }   // one more strength, on a piece of your choice
+    if (card === 'strength') { curLog(run).reward = card; run.notes = null; const n = run.reward.give || 1; run.reward = { cards: [], str: n, of: n, extra: true, either: run.reward.either }; toReward(run); return true; }   // strength, on pieces of your choice
     if (card.startsWith('habit:')) addHabit(run, card.slice(6));
     else if (!addPiece(run, card)) return false;
     curLog(run).reward = card; run.notes = null; nextStop(run); return true;
@@ -263,16 +321,16 @@
   // ---- puzzle stop: 3 boards, 2 tries each, 2 to pass ----
   function startPuzzle(run, now) {
     run.notes = null;
-    const all = root.WP_PUZZLES.stop2.map(p => p.id), first = run.seenPuzzles.length === 0;
-    let pool = all.filter(i => !run.seenPuzzles.includes(i));
-    if (pool.length < 3) { run.seenPuzzles = run.seenPuzzles.slice(-3).filter(i => !pool.includes(i)); pool = all.filter(i => !run.seenPuzzles.includes(i)); }
+    const all = root.WP_PUZZLES[AREAS[run.area].puzzles || 'stop2'].map(p => p.id), mine = run.seenPuzzles.filter(i => all.includes(i)), first = mine.length === 0;
+    let pool = all.filter(i => !mine.includes(i));
+    if (pool.length < 3) { const last = mine.slice(-3).filter(i => !pool.includes(i)); run.seenPuzzles = run.seenPuzzles.filter(i => !all.includes(i)).concat(last); pool = all.filter(i => !last.includes(i)); }
     if (first) pool = pool.slice(0, 4);                   // the easiest ones on the first visit
     const ids = shuffle(run, pool).slice(0, 3).sort((a, b) => all.indexOf(a) - all.indexOf(b));
     run.seenPuzzles = run.seenPuzzles.concat(ids);
     run.phase = 'puzzle'; run.puzzle = { ids, i: 0, tries: 0, ok: [], shown: false, t: now || 0 };
     run.log.stops.push({ stop: run.stop, kind: 'puzzle', enc: 'bench', boards: [], res: '' });
   }
-  const puzzleNow = run => root.WP_PUZZLES.stop2.find(p => p.id === run.puzzle.ids[run.puzzle.i]);
+  const puzzleNow = run => root.WP_PUZZLES.stop2.concat(root.WP_PUZZLES.coppice).find(p => p.id === run.puzzle.ids[run.puzzle.i]);
   const sameAnswer = (a, b) => a.slice(0, 4) === b.slice(0, 4) && (a[4] || '') === (b[4] || '');
   function tryPuzzle(run, u, now) {
     const Z = run.puzzle, z = puzzleNow(run); if (Z.shown) return null;
@@ -294,5 +352,5 @@
     curLog(run).cost = p.t; nextStop(run); return { passed: false, t: p.t, left: p.s, gone };
   }
 
-  root.WP_GAME = { ITEMS, MARKS, TIMBER, LIMIT, LIMIT_DUNGEON, costOf, maxOf, earned, timberOf, timberLines, marksOf, marksWon, AREAS, PAY, HABITS, USES, FULL, countOf, room, cardsAt, tidyOffer, usesOf, isOn, looseNow, noUse, spend, MAX_STRENGTH, newRun, setup, fairStart, startFight, startPuzzle, move, takeBack, canTakeBack, leaveFight, offer, growPiece, takeReward, addPiece, addHabit, canGrow, grow, puzzleNow, tryPuzzle, nextPuzzle, leavePuzzle, makeMap, placeAt, rowsOf, gamesOf, options, go, infoOf, inDungeon, gameNo, stopInfo, skillOf, pos, end, rnd, sameAnswer };
+  root.WP_GAME = { ITEMS, MARKS, TIMBER, woodOf, setOf, setFromLog, strengthIn, powerOf, LIMIT, LIMIT_DUNGEON, costOf, maxOf, earned, timberOf, timberLines, marksOf, marksWon, AREAS, PAY, HABITS, USES, FULL, countOf, room, cardsAt, tidyOffer, usesOf, isOn, looseNow, noUse, spend, MAX_STRENGTH, newRun, setup, fairStart, startFight, startPuzzle, move, takeBack, canTakeBack, leaveFight, offer, growPiece, takeReward, addPiece, addHabit, canGrow, grow, puzzleNow, tryPuzzle, nextPuzzle, leavePuzzle, makeMap, placeAt, rowsOf, gamesOf, options, go, infoOf, inDungeon, gameNo, stopInfo, skillOf, pos, end, rnd, sameAnswer };
 })(typeof self !== 'undefined' ? self : globalThis);

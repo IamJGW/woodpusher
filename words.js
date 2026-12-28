@@ -283,7 +283,7 @@ Object.assign(WP_WORDS.ui, {
   gameStart: 'Start the game',
   dungeonGame: 'Game {i} of {n}',
   gateNext: 'One game won. A piece captured in it comes back weaker, or not at all.',
-  drawBoss: 'A keeper does not let a draw pass. Set up and play this game again.',
+  drawBoss: 'A dungeon game cannot end in a draw. Set up and play this game again.',
   growCount: 'Strength {i} of {n}',
   puzzlePassed: '{n} of 3 solved. You pass. Two strength and one card are waiting.',
 
@@ -294,7 +294,7 @@ Object.assign(WP_WORDS.ui, {
   areaHere: 'Walk this area',
   areaCleared: 'Cleared',
   areaSketch: 'Sketch',
-  areaOpen: 'A new area is open on the world page: {name}.',
+  areaOpen: 'A new area is open: {name}.',
 
   // ends
   clearedTitle: 'Dungeon cleared',
@@ -313,13 +313,16 @@ Object.assign(WP_WORDS.ui, {
     'You win a fight by checkmate, or by a rout: taking every enemy piece except the king.',
     'You lose a fight if you are checkmated or only your king is left. That ends the run. Timber, Marks and what you bought are kept. Pieces, strength and habits won on the run are not.',
     'A run is one walk up a new map: five rows, one place each, then the dungeon. At each fork you choose: easy fight, hard fight or puzzle bench.',
-    'An easy fight pays 1 strength and a card. A hard fight pays 1 strength and a strong card. A puzzle bench pays 2 strength and a habit or a pawn.',
+    'In the Home Fields an easy fight pays 1 strength and a card, a hard fight 1 strength and a strong card, and a puzzle bench 2 strength and a habit or a pawn.',
+    'In the Coppice a win pays strength or a card, never both: 1 strength at an easy fight, 2 at a hard fight, at a puzzle bench or between the Sawpit games.',
     'Every piece starts at strength 1, or 2 with the workshop\'s brass, and can grow to 3. A capture costs 1. At strength 1 the piece is gone for the run. Otherwise it sits out the fight and returns weaker.',
     'A fair trade is losing a piece and taking one worth as much or more, just before or after. Sound chess, yet it costs 1 strength.',
-    'Every path ends at the dungeon: full games on home squares, each stronger than the last. Between games you get 1 strength and a strong card, and with both rooks in your chess set the queen can be one of them. Win them all and the area is cleared.',
+    'Every path ends at the dungeon: full games on home squares, each stronger than the last. Between games the Old Barn gives 1 strength and a strong card, and with both rooks in your chess set the queen can be one of them. Win them all and the area is cleared.',
+    'An Old Barn win saves the pieces that survived it. Walk on into the Coppice at once, with nothing repaired, or start there later with the saved chess set, as often as you like. A later win may replace it. Workshop pieces join only in the Home Fields.',
+    'Every Coppice path steps sideways: the sides lead to the middle, and the middle leads to a side. One way through always has no hard fight.',
     'Stalemate, the same board three times, or no winner in 50 of your moves (60 in a dungeon) is a draw. No reward, and a dungeon game is played again.',
     'A puzzle bench has three boards and two tries each. Solve two to pass. Fall short and a piece you choose loses 1 strength.',
-    'Timber: 1 for each fight or puzzle bench won, 4 for each dungeon game, 5 more for clearing the dungeon, 1 for a sound move in the lesson after a loss. It is yours win or lose, and buys a better start at the workshop.',
+    'Timber in the Home Fields: 1 for each fight or puzzle bench won, 4 for each dungeon game, 5 more for clearing it. In the Coppice: 2, 7 and 10, and 1 more for a fight won with no piece of yours taken. A sound move in the lesson after a loss pays 1. Timber is yours win or lose, and buys a better start at the workshop.',
     'A Mark is a feat of play, such as a fork or a win with no piece lost. Each is earned once, over any number of runs, and pays 3 to 10 timber.',
     'A habit has 3 uses for the run, and you choose the turn to spend one. Danger tint and Loose piece mark show until you have moved. Take back undoes your last move. The same card again adds 3 more.',
     'Your chess set holds no more than a real one: 8 pawns, 2 knights, 2 bishops, 2 rooks and 1 queen. When you have all of a kind, a stop offers something else. A piece lost for good frees its place.',
@@ -364,16 +367,15 @@ WP_WORDS.areas = {
     intro: 'Your chess set starts small. The wood for the rest is stacked in the old barn, and walnut pieces keep the door.',
     dungeon: 'The Old Barn',
     dungeonAt: 'the Old Barn',
-    cleared: 'The barn is yours, and so is the seasoned lime stacked inside. At the back, a small door opens on the trees.'
+    cleared: 'The barn is yours, and so is the seasoned lime stacked inside. At the back, a small door stands open on the trees.'
   },
   2: {
     name: 'The Coppice',
-    line: 'Past the barn the lane runs into the trees. Something in there carves pieces of its own.',
-    intro: 'The trees stand close and the paths run slantwise. Bishops like it here.',
+    line: 'Through the barn\'s back door the lane runs into the trees. Something in there cuts pieces of its own.',
+    intro: 'The trees stand close and every path steps sideways. Bishops like it here, and the sawyers have cut a queen.',
     dungeon: 'The Sawpit',
     dungeonAt: 'the Sawpit',
-    cleared: 'The saw is still and the pit is quiet. Downhill, you can hear water turning a wheel.',
-    soon: 'Only sketched so far. The carver is still cutting it, so it cannot be walked yet.'
+    cleared: 'The saw is still and the green queen has gone to season. Downhill, water is turning a wheel. That way is not cut yet.'
   },
   later: 'Not cut yet. Nobody has come back to say what is there.'
 };
@@ -490,7 +492,7 @@ Object.assign(WP_WORDS.ui, {
   goalTitle: 'What you are here to do',
   goalLines: [
     'Learn chess one skill at a time, and use each skill to battle your way across the world.',
-    'A run is one walk through an area: follow its map, win fights, and reach the dungeon.',
+    'A run is a walk through an area: follow its map, win fights, and reach the dungeon.',
     'Lose a fight and you come back here with timber, the wood that buys upgrades. Then go again.'
   ],
   goalShort: 'Learn chess. Use it to battle across the world.',
@@ -515,7 +517,7 @@ Object.assign(WP_WORDS.ui, {
   wsProgress: '{i} of {n}',
   wsTaken: 'Comes on every run',
   wsLeft: 'Left at home',
-  wsLimit: 'Everything you buy comes along on every run. Tap one to leave it at home.',
+  wsLimit: 'Everything you buy joins every run that starts in the Home Fields. Tap one to leave it at home.',
   wsBought: 'Yours for good: {name}.',
   wsGift: 'The carver kept count. Your earlier runs left {n} timber on the bench.',
 
@@ -550,7 +552,7 @@ Object.assign(WP_WORDS.ui, {
     'A run is one walk up the map: five places you pick, then the dungeon and two full games.',
     'Strength is how many captures it takes to remove a piece from the run. Winning a stop adds to it.',
     'A card is a new piece or a habit. A habit is a helper with 3 uses, such as taking back a move.',
-    'Losing a fight ends the run. Timber and what you bought stay. Pieces won on the run do not.'
+    'Losing a fight ends the run. Timber and what you bought stay. Pieces won on the run do not, unless an Old Barn win saved them.'
   ]
 });
 
@@ -587,8 +589,8 @@ WP_WORDS.marks = {
   mate: { name: 'The Clean Cut', line: 'Win 3 fights by checkmate, not by a rout.' },
   sound: { name: 'Measure Twice', line: '3 times, find a sound move in the lesson after a loss.' },
   hard: { name: 'Against the Grain', line: 'Win 5 hard fights.' },
-  keeper: { name: 'The Barn Key', line: 'Win a game in a dungeon.' },
-  clear: { name: 'The Open Barn', line: 'Clear a dungeon: win every game in it.' }
+  keeper: { name: 'The Barn Key', line: 'Win a game in the Old Barn.' },
+  clear: { name: 'The Open Barn', line: 'Clear the Old Barn: win both games in it.' }
 };
 
 // chess words, in the order a beginner meets them
@@ -687,10 +689,10 @@ Object.assign(WP_WORDS.ui, {
   // ---- c. the guide to runs ----
   W.runGuide = {
     title: 'How runs work',
-    intro: 'A run is one walk through an area. You pick a path up five rows, one place per row, then play two full games in the dungeon. Every run draws a new map.',
-    ends: 'A run ends when you lose a fight, by checkmate or with only your king left. It also ends when you win both dungeon games.',
-    keep: 'Timber, Marks, everything you bought at the workshop, and anything you have opened.',
-    lose: 'The pieces, strength and habits won on that run. The next run starts from your starting chess set plus what you bought.',
+    intro: 'A run is a walk through an area. You pick a path up five rows, one place per row, then play two full games in the dungeon. Every run draws a new map.',
+    ends: 'A run ends when you lose a fight, by checkmate or with only your king left. It also ends when you win both dungeon games, unless you walk on from the Old Barn into the Coppice.',
+    keep: 'Timber, Marks, everything you bought at the workshop, anything you have opened, and a chess set saved by an Old Barn win.',
+    lose: 'The pieces, strength and habits won on that run. The next run in the Home Fields starts from your starting chess set plus what you bought.',
     stopsTitle: 'The four kinds of stop',
     full: 'Your chess set holds no more than a real one: 8 pawns, 2 knights, 2 bishops, 2 rooks and 1 queen. When you have all of a kind, a stop offers something else.',
     advice: 'Build first. Take easy fights and puzzle benches while your chess set is small. Try a hard fight for a rook once your pieces can afford a capture or two.'
@@ -790,4 +792,160 @@ Object.assign(WP_WORDS.ui, {
     demoMine: 'your pieces: {n}',
     squareN: 'Squares, {i} of {n}'
   });
+})(globalThis.WP_WORDS);
+
+// ==== Round 6: the Coppice and the Sawpit (area 2). Numbers follow work/CONTRACT.md. ====
+(function (W) {
+  'use strict';
+  const U = W.ui;
+
+  Object.assign(U, {
+    // the world map and the saved chess set
+    runElsewhere: 'A run is under way in {name}. Your pieces are waiting there.',
+    setNone: 'No chess set saved yet. Win the Old Barn, and the pieces that survive can start here.',
+    setSaved: 'Saved: {list} Strength {s} in all.',
+    startSaved: 'Start with these',
+    startSavedTitle: 'Your saved chess set',
+    startSavedLine: 'You start with exactly these pieces. The saved chess set is not used up, whatever happens in there. Pieces bought at the workshop join only in the Home Fields.',
+    startSavedGo: 'Into the Coppice',
+    // after an Old Barn win
+    afterTitle: 'What survived the barn',
+    afterFirst: 'These pieces are now your saved chess set. They can start at the Coppice any time, as often as you like.',
+    afterChoose: 'One chess set stays saved for later starts at the Coppice. Tap the one to keep.',
+    setToday: 'Today\'s survivors',
+    setBefore: 'Saved before',
+    setCount: 'Pieces {n}, strength {s}',
+    walkOn: 'Walk on into {name}',
+    walkOnLine: 'Walking on takes today\'s pieces just as they are. Nothing is repaired at the door.',
+    // rewards: one or the other
+    eitherTitle: 'Strength or something new',
+    eitherLine: 'The Coppice pays one or the other, never both. Tap one to choose it.',
+    eitherStrength: '{n} strength',
+    eitherStrengthLine: 'You choose where it goes, one piece at a time.',
+    mapHintSlant: 'Every path steps sideways here, so look two rows ahead.',
+    puzzlePassedEither: '{n} of 3 solved. You pass. Take 2 strength or one card.',
+    lossSaved: 'Your saved chess set is still waiting, just as it was.',
+    timberAny: 'In any area',
+    // one-time sheet for someone who cleared the Old Barn before the Coppice was cut
+    newAreaTitle: 'The Coppice is cut',
+    newAreaLine: 'The sketch past the Old Barn is a real place now, and it can be walked. Win the barn and walk on, or start there with a saved chess set.',
+    newAreaSaved: 'The carver went back over your runs. Your best Old Barn win left a chess set, and it is saved for the Coppice.',
+    newAreaNoSet: 'No chess set could be found from your earlier runs. Win the Old Barn once more to bring one.',
+    // "How runs work"
+    coppiceGuideTitle: 'What changes in the Coppice',
+    coppiceGuide: [
+      'Win the Old Barn and you may walk on with the pieces, strength and habit uses you have left. Nothing is repaired at the door. Or start there later with your saved chess set, as often as you like.',
+      'A win pays strength or a card, never both. An easy fight pays 1 strength. A hard fight or a puzzle bench pays 2.',
+      'Every path steps sideways: the sides lead to the middle, and the middle leads to a side. One way through always has no hard fight.',
+      'Enemy queens wait at three places on the way, and one more in the Sawpit. Timber runs higher: 2 a place, 7 a Sawpit game, 10 more for clearing it, and 1 more for a fight won with no piece of yours taken.'
+    ]
+  });
+  U.timberFor.care = 'Fights with no piece taken: {n}';
+  U.timberRows.care = 'A Coppice fight won with no piece of yours taken';
+
+  // ---- the four kinds of stop, as they are in the Coppice ----
+  W.kinds2 = {
+    easy: {
+      gain: '{n} strength, or one card: {cards}',
+      cost: 'Captured pieces lose 1 strength. A lost fight ends the run.',
+      pros: 'The gentlest enemy on its row. Enough to top up one piece, or to add a bishop, a pawn or a habit.',
+      cons: 'Strength or a card, never both. No knight and no rook here, and each capture still costs that piece 1 strength.'
+    },
+    hard: {
+      gain: '{n} strength, or one card: {cards}',
+      cost: 'Sharper enemy, more captures. A lost fight ends the run.',
+      pros: 'Twice the strength of an easy fight, or a strong card: a knight, a bishop or a rook.',
+      cons: 'A bigger, sharper enemy, sometimes with a queen. Expect captures, and a loss ends the run short of the dungeon.'
+    },
+    puzzle: {
+      gain: '{n} strength, or one card: {cards}',
+      cost: 'Under two solved: no pay, and a piece you pick loses 1 strength.',
+      pros: 'No enemy, so nothing is captured and the run cannot end here. It pays as much strength as a hard fight.',
+      cons: 'The card is only a habit or a pawn. Solve fewer than two boards and there is no pay, and one piece loses 1 strength.'
+    },
+    dungeon: {
+      gain: '2 strength or a strong card between games. Win both to clear it.',
+      cost: 'The two biggest armies, one with a queen. Lose either game and the run ends.',
+      pros: 'The most timber: 7 for each game won and 10 more for winning both. Between the games, 2 strength or a strong card. Hold both rooks and it can be the queen.',
+      cons: 'Two full games on home squares, the second against a queen. Lose either and the run ends. A draw is played again.'
+    }
+  };
+
+  // ---- places of the Coppice, by encounter id ----
+  Object.assign(W.places, {
+    // easy fights, rows 1 to 5
+    hazel: { name: 'The hazel rows', line: '{list} Two bishops, one for each square color. Between them, no square is out of reach.' },
+    ride: { name: 'The long ride', line: '{list} A ride is a straight lane through the trees, and a rook has found it.' },
+    bodger: { name: 'The bodger\'s hut', line: '{list} They turn chair legs here, and now and then the tables.' },
+    deer: { name: 'The deer path', line: '{list} One of each, in no hurry. They have all day, and so do you.' },
+    stray: { name: 'The stray queen', line: '{list} A queen out nearly alone. Guard everything and it has nothing to take.' },
+    // hard fights, rows 1 to 5
+    hurdle: { name: 'The hurdle maker', line: '{list} Woven tight, like a hurdle. Each piece guards the next.' },
+    cord: { name: 'The cordwood', line: '{list} A piece standing between a bishop and your king may not step away. That is a pin.' },
+    clamp: { name: 'The charcoal clamp', line: '{list} Rooks behind, bishops through the smoke.' },
+    green: { name: 'The green queen', line: '{list} Cut this spring from green wood. A queen goes straight and slantwise both.' },
+    rim: { name: 'The pit rim', line: '{list} The edge of the Sawpit. Nearly a sawyer\'s army.' }
+  });
+
+  // ---- the sawyers of the Sawpit. Walnut pieces, proud and fair. ----
+  Object.assign(W.foes, {
+    sawyer1: {
+      name: 'Tansy Kerf',
+      title: 'Pit sawyer',
+      before: 'From down here every line is a slant. {list} Mind what stands behind what.',
+      win: 'Clean through. Go up and tell Riving the pit sends you.',
+      lose: 'Sawdust in the eye, that is all. Come down again when it clears.'
+    },
+    sawyer2: {
+      name: 'Wat Riving',
+      title: 'Top sawyer',
+      before: 'We cut a queen. Green yet, but a queen. {list} Let us see whose wood is seasoned.',
+      win: 'Seasoned enough. The water path is yours.',
+      lose: 'Green wood moves as it dries. So will you. Come back and show me.'
+    }
+  });
+
+  // ---- three new teaching cards. Positions checked with python-chess. ----
+  Object.assign(W.ideas, {
+    pin: {
+      title: 'The pin',
+      text: 'A pin: their bishop looks through your knight at your king, so the knight may not move at all. Step the king to f1 and the knight is free again. Pin their pieces the same way.',
+      fen: '4k3/8/8/8/1b6/2N5/8/4K3 w - - 0 1',
+      marks: [{ sq: 'c3', kind: 'target' }, { sq: 'f1', kind: 'dot' }],
+      arrows: [['b4', 'e1'], ['e1', 'f1']]
+    },
+    skewer: {
+      title: 'The skewer',
+      text: 'A skewer is a pin turned round. Bishop to c3 checks their king, and their rook stands behind it on the same line. The king must step off, and your bishop takes the rook.',
+      fen: '7r/8/8/4k3/8/8/8/1K2B3 w - - 0 1',
+      marks: [{ sq: 'e5', kind: 'target' }, { sq: 'h8', kind: 'target' }],
+      arrows: [['e1', 'c3'], ['c3', 'h8']]
+    },
+    queen: {
+      title: 'The queen sees far',
+      text: 'A queen moves like a rook and a bishop in one. This one attacks your rook on a slant and your knight along the row, and nothing guards them. Rook to h2 steps clear and guards the knight.',
+      fen: '4k3/8/8/3q3N/8/8/R7/2K5 w - - 0 1',
+      marks: [{ sq: 'a2', kind: 'target' }, { sq: 'h5', kind: 'target' }, { sq: 'h2', kind: 'dot' }],
+      arrows: [['d5', 'a2'], ['d5', 'h5'], ['a2', 'h2']]
+    }
+  });
+  // a card shows once, the first time its idea comes up
+  Object.assign(W.ideaOf, {
+    hazel: 'bishop', ride: 'rook2', bodger: 'trade', deer: 'army', stray: 'queen',
+    hurdle: 'guard', cord: 'pin', clamp: 'skewer', green: 'queen', rim: 'fork',
+    sawyer1: 'pin', sawyer2: 'queen'
+  });
+
+  // ---- Marks, the workshop, chess words ----
+  Object.assign(W.marks, {
+    pin: { name: 'The Pin', line: 'In fights you win, 3 times: take a piece that is pinned to its king.' },
+    queen: { name: 'Queen Down', line: 'Take a queen in a fight you win.' },
+    pit: { name: 'The Saw Handle', line: 'Win a game in the Sawpit.' },
+    through: { name: 'The Through Road', line: 'Clear the Old Barn and the Sawpit in one run.' }
+  });
+  W.items.brass2 = { name: 'Brass for the back row', line: 'Every piece you start with, except the pawns, is at strength 3. It takes three captures to remove one.' };
+  W.newGlossary.push(
+    ['pin', 'A piece on a line between an enemy bishop, rook or queen and its own king. It may not step off that line.'],
+    ['skewer', 'A pin turned round: the bigger piece stands in front. When it steps away, the one behind is taken.']
+  );
 })(globalThis.WP_WORDS);
