@@ -10,7 +10,7 @@
   const btn = (id, text, cls) => '<button class="btn ' + (cls || '') + '" data-a="' + id + '">' + esc(text) + '</button>';
 
   // ---- state. Everything needed to carry on is in S, saved after every change. ----
-  const fresh = () => ({ v: 2, rev: 0, screen: 'title', prof: { knows: false, pro: 0, proDone: false, test: null, road2: false, road: 1, runs: 0, best: 0, seen: {}, cleared: {}, tint: true, loose: true, puzzles: [], coach: false, timber: 0, marks: {}, owned: {}, have: {}, left: {}, round: 4, help: 5, news6: 1 }, run: null, logs: [], opens: [] });
+  const fresh = () => ({ v: 2, rev: 0, screen: 'title', prof: { knows: false, pro: 0, proDone: false, test: null, road2: false, road: 1, runs: 0, best: 0, seen: {}, cleared: {}, tint: true, loose: true, puzzles: [], coach: false, timber: 0, marks: {}, owned: {}, have: {}, left: {}, round: 4, help: 5, news6: 1, news7: 1, medals: {} }, run: null, logs: [], opens: [] });
   let S = fresh(), stamp = 0, touched = false, B = null;       // stamp changes with every screen, so late answers are dropped
   const save = soon => { touched = true; WP_STORE.save(S, soon); };
 
@@ -91,14 +91,14 @@
     const hint = news && news.n != null ? (news.n ? fill(U.runTimber, { n: news.n }) : U.runTimber0) : on ? U.worldTap : first ? U.goalShort : !p.runs && p.coach ? U.nextGoalNew : p.runs ? U.goalShort : U.worldTap;
     show('worldview', '<header class="bar"><h1 class="wordmark small">' + esc(U.title) + '</h1>' + pill(news && news.n) + '<button class="iconbtn" data-a="menu">' + esc(U.menu) + '</button></header><p class="maphint">' + esc(hint) + '</p><div class="worldmap">' + WP_WORLD.draw({ spots, timber: p.timber }) + '<claude-share class="share"></claude-share></div><section class="placecard none" aria-live="polite"></section>');
     const CARD = {
-      area1: () => ['area', fill(U.areaN, { n: 1 }), W.areas[1].name, on ? under(1) : done ? W.areas[1].cleared : W.areas[1].line, on ? '' : done ? U.areaCleared : '', on ? U.continueRun : U.areaHere, () => on ? resume() : p.road2 ? pickRoad('world') : begin(p.road, 'world')],
-      area2: () => !done ? ['shut', '', '', W.spots.area2.shut] : ['area', fill(U.areaN, { n: 2 }), W.areas[2].name, on ? under(2) : done2 ? W.areas[2].cleared : W.areas[2].line, on ? '' : saved ? fill(U.setSaved, { list: listSet(saved), s: G.strengthIn(saved) }) : U.setNone, on ? U.continueRun : saved ? U.startSaved : '', () => on ? resume() : savedSheet()],
+      area1: () => ['area', fill(U.areaN, { n: 1 }), W.areas[1].name, on ? under(1) : done ? W.areas[1].cleared : W.areas[1].line, '', on ? U.continueRun : U.areaHere, () => on ? resume() : pickLevel(1, (n, r) => begin(r, 'world', n)), 1],
+      area2: () => !done ? ['shut', '', '', W.spots.area2.shut] : ['area', fill(U.areaN, { n: 2 }), W.areas[2].name, on ? under(2) : done2 ? W.areas[2].cleared : W.areas[2].line, on ? '' : saved ? fill(U.setSaved, { list: listSet(saved), s: G.strengthIn(saved) }) : U.setNone, on ? U.continueRun : saved ? U.startSaved : '', () => on ? resume() : savedSheet(), 2],
       workshop: () => ['workshop', '', W.spots.workshop.name, W.spots.workshop.line, fill(U.wsTimber, { n: p.timber }), U.enterWorkshop, () => workshop()],
       yard: () => ['yard', '', W.spots.yard.name, W.spots.yard.line, '', U.enterYard, yard] };
     const under = n => area === n ? U.runWaits : fill(U.runElsewhere, { name: inText(W.areas[area].name) });
     function look(id) {
       const c = (CARD[id] || (() => ['shut', '', '', W.spots.later.shut]))(), el = $('.placecard'); pick = c[6] || null; el.className = 'placecard ' + c[0]; void el.offsetWidth; el.classList.add('fx-card');
-      el.innerHTML = '<div class="what">' + (c[1] || c[2] ? '<p class="kindrow">' + (c[1] ? '<span class="kind">' + esc(c[1]) + '</span>' : '') + '<b class="name">' + esc(c[2]) + '</b></p>' : '') + '<p class="waits">' + esc(c[3]) + '</p>' + (c[4] ? '<p class="pays">' + esc(c[4]) + '</p>' : '') + '</div>' + (c[5] ? '<button class="btn" data-a="enter">' + esc(c[5]) + '</button>' : '');
+      el.innerHTML = '<div class="what">' + (c[1] || c[2] ? '<p class="kindrow">' + (c[1] && !(c[7] && p.runs) ? '<span class="kind">' + esc(c[1]) + '</span>' : '') + '<b class="name">' + esc(c[2]) + '</b>' + (c[7] && p.runs ? medalRow(c[7]) : '') + '</p>' : '') + '<p class="waits">' + esc(c[3]) + '</p>' + (c[4] ? '<p class="pays">' + esc(c[4]) + '</p>' : '') + '</div>' + (c[5] ? '<button class="btn" data-a="enter">' + esc(c[5]) + '</button>' : '');
       $$('.spot').forEach(g => g.classList.toggle('aim', g.dataset.id === id));
     }
     acts = { spot: b => look(b.dataset.id), enter: () => { if (pick) pick(); } };
@@ -110,16 +110,19 @@
     if (news && news.lines && (news.lines.length || news.marks.length)) return sheet('<h2>' + esc(U.tallyTitle) + '</h2>' + tallyRows(news.lines, news.marks) + '<div class="foot flat">' + btn('ok', U.gotIt) + btn('shop', U.enterWorkshop, 'quiet') + '</div>', { stay: 1, ok: closeSheet, shop: () => workshop() });
     if (p.newHelp && !p.gift) return helpSheet(() => title());
     if (!p.gift && p.newArea) return newAreaSheet();
+    if (!p.gift && p.newLevels) return newLevelsSheet();
     if (p.gift) sheet('<p class="gift">' + esc(fill(U.wsGift, { n: p.gift })) + '</p><div class="foot flat">' + btn('shop', U.enterWorkshop) + btn('ok', U.close, 'quiet') + '</div>', { stay: 1, ok: () => { delete p.gift; save(); closeSheet(); }, shop: () => { delete p.gift; save(); workshop(); } });
   }
   // the chess set saved from an Old Barn win, shown before it starts at the Coppice. Starting does not use it up
   function savedSheet() {
     const z = S.prof.saved; if (!z) return;
-    sheet('<h2>' + esc(U.startSavedTitle) + '</h2><div class="army big kept' + (z.army.length > 6 ? ' many' : '') + '">' + unitsSet(z) + '</div><p class="sub count">' + esc(fill(U.setCount, { n: z.army.length, s: G.strengthIn(z) })) + '</p>' + usesRow(z) + '<p class="sub">' + esc(U.startSavedLine) + '</p><div class="foot flat">' + btn('go', U.startSavedGo) + btn('shut', U.back, 'quiet') + '</div>', { go: () => beginSet(z, 'saved') });
+    sheet('<h2>' + esc(U.startSavedTitle) + '</h2><div class="army big kept' + (z.army.length > 6 ? ' many' : '') + '">' + unitsSet(z) + '</div><p class="sub count">' + esc(fill(U.setCount, { n: z.army.length, s: G.strengthIn(z) })) + '</p>' + usesRow(z) + '<p class="sub">' + esc(U.startSavedLine) + '</p><div class="foot flat">' + btn('go', U.startSavedGo) + btn('shut', U.back, 'quiet') + '</div>', { go: () => pickLevel(2, n => beginSet(z, 'saved', n)) });
   }
   const usesRow = z => z.habits.some(k => z.uses[k]) ? '<p class="usesrow">' + z.habits.filter(k => z.uses[k]).map(k => '<span>' + A.emblem(k) + esc(fill(U.habitNew, { name: W.habits[k].name, n: z.uses[k] })) + '</span>').join('') + '</p>' : '';
   // once, for someone who cleared the Old Barn before the Coppice could be walked
   function newAreaSheet() { const p = S.prof; sheet('<h2>' + esc(U.newAreaTitle) + '</h2><p class="lede">' + esc(U.newAreaLine) + '</p><p class="lede">' + esc(p.saved ? U.newAreaSaved : U.newAreaNoSet) + '</p>' + (p.saved ? '<div class="army big kept' + (p.saved.army.length > 6 ? ' many' : '') + '">' + unitsSet(p.saved) + '</div>' : '') + '<div class="foot flat">' + btn('ok', U.gotIt) + '</div>', { stay: 1, ok: () => { delete p.newArea; save(); title('area2'); } }); }
+  // once, for someone who played before there were levels
+  function newLevelsSheet() { const p = S.prof; sheet('<h2>' + esc(U.newLevelsTitle) + '</h2><p class="medalrow big">' + LV.map(n => WP_WORLD.medal(n, medalState(1, n))).join('') + '</p><p class="lede">' + esc(U.newLevelsLine) + '</p><p class="lede">' + esc(U.levelGuide) + '</p><div class="foot flat">' + btn('ok', U.gotIt) + '</div>', { stay: 1, ok: () => { delete p.newLevels; save(); closeSheet(); } }); }
   // once, for someone who played before round 5: two rules changed, and there is new help. One tap closes it
   function helpSheet(then) { const p = S.prof, end = f => () => { delete p.newHelp; save(); closeSheet(); if (f) f(); }; sheet('<h2>' + esc(U.newHelpTitle) + '</h2><p class="lede">' + esc(U.newRules) + '</p><p class="lede">' + esc(U.newHelpLine) + '</p><div class="foot flat two">' + btn('ok', U.gotIt) + btn('demo', U.demoOffer, 'quiet') + '</div>', { stay: 1, ok: end(), demo: end(() => demo(then)) }); }
   // once, for someone who played before the rules of round 4
@@ -191,20 +194,35 @@
 
   const changed = n => U.rulesChanged.split(/(?<=\.) /).filter(s => (n.closed || !/unfinished/.test(s)) && (n.road2 || !/player's chess set/.test(s))).join(' ');
   const canInstall = () => { try { return window.self === window.top && !navigator.standalone && !matchMedia('(display-mode: standalone)').matches && /iPhone|iPad|Macintosh/.test(navigator.userAgent) && 'ontouchend' in document; } catch (e) { return false; } };
-  function pickRoad(from) {
-    sheet('<h2>' + esc(U.chooseStart) + '</h2><div class="foot flat">' + [1, 2].map(r => '<button class="pick slim" data-a="r' + r + '"><span class="art">' + A.piece(r === 1 ? 'P' : 'R', 'w') + '</span><span><span class="h3">' + esc(U[r === 1 ? 'startLearner' : 'startPlayer']) + '</span><p class="sub">' + esc(U[r === 1 ? 'startLearnerLine' : 'startPlayerLine']) + '</p></span></button>').join('') + '</div>', { r1: () => begin(1, from), r2: () => begin(2, from) });
+  // ================= the five levels: who you play. Each area opens its own hard and very hard, and has its own medals =================
+  const LV = Object.keys(G.LEVELS).map(Number), levelName = n => W.levels[n].name, hasMedal = (a, n) => !!(S.prof.medals[a] && S.prof.medals[a][n]);
+  const medalState = (a, n) => hasMedal(a, n) ? 'won' : G.levelOpen(S.prof.medals, a, n) ? 'open' : 'locked';
+  const medalRow = a => '<span class="medalrow" role="img" aria-label="' + esc(fill(U.medalsHave, { n: LV.filter(n => hasMedal(a, n)).length })) + '">' + LV.map(n => WP_WORLD.medal(n, medalState(a, n))).join('') + '</span>';
+  // the level to suggest: where they last played, or the next one up once that is beaten. Someone new to chess starts at the bottom
+  function levelFor(a, last) {
+    const p = S.prof, T = p.testDone; let n = G.bestOpen(p.medals, a, last || p.level || (p.coach ? 1 : T ? T.n >= 4 ? 3 : 2 : p.road2 ? 3 : 1));
+    while (hasMedal(a, n) && n < LV.length && G.levelOpen(p.medals, a, n + 1)) n++; return n;
   }
-  function begin(r, from) {
+  function pickLevel(a, go, o) {
+    o = o || {}; const p = S.prof, best = levelFor(a, o.last), both = a === 1 && p.road2 && !o.one; let road = o.road || p.road;
+    const row = n => { const st = medalState(a, n), shut = st === 'locked', need = G.LEVELS[n].needs; return '<button class="lvl' + (n === best ? ' best' : '') + (shut ? ' shut' : '') + '" data-a="lvl" data-n="' + n + '"' + (shut ? ' aria-disabled="true"' : '') + '>' + WP_WORLD.medal(n, st) + '<span class="txt"><span class="h3">' + esc(levelName(n)) + (n === best ? '<i class="tag">' + esc(U.levelStart) + '</i>' : '') + '</span><span class="sub">' + esc(shut ? fill(U.levelLocked, { place: inText(W.areas[a].dungeon), level: levelName(need) }) : W.levels[n].line) + '</span></span></button>'; };
+    const seg = () => '<div class="seg" role="group" aria-label="' + esc(U.chooseStart) + '">' + [1, 2].map(r => '<button data-a="road" data-r="' + r + '" aria-pressed="' + (r === road) + '">' + esc(U[r === 1 ? 'startLearner' : 'startPlayer']) + '</button>').join('') + '</div><p class="sub segline">' + esc(U[road === 1 ? 'startLearnerLine' : 'startPlayerLine']) + '</p>';
+    sheet('<h2>' + esc(U.chooseLevel) + '</h2><p class="sub">' + esc(U.levelLine) + '</p><div class="levels">' + LV.map(row).join('') + '</div>' + (both ? '<div class="segbox">' + seg() + '</div>' : ''), {
+      lvl: b => { const n = +b.dataset.n; if (medalState(a, n) === 'locked') { b.classList.remove('fx-nudge'); void b.offsetWidth; b.classList.add('fx-nudge'); return; } p.level = n; go(n, both ? road : o.road || p.road); },
+      road: b => { road = +b.dataset.r; $('.segbox').innerHTML = seg(); } });
+    $('.sheet').classList.add('levelsheet');
+  }
+  function begin(r, from, level) {
     fileRun(); const p = S.prof, last = S.run && S.run.log.end; p.runs++; p.road = r;
-    S.run = G.newRun({ n: p.runs, road: r, seed: (Math.random() * 4294967296) >>> 0, seenPuzzles: p.puzzles, kit: kitOf(p), from, now: now() }); if (p.coach) S.run.log.coach = 1;
+    S.run = G.newRun({ n: p.runs, level, road: r, seed: (Math.random() * 4294967296) >>> 0, seenPuzzles: p.puzzles, kit: kitOf(p), from, now: now() }); if (p.coach) S.run.log.coach = 1;
     if (last) S.run.log.gap = Math.round((now() - last) / 1000);  // seconds between the last run's end and this start
     S.screen = 'run';
     save(); resume();
   }
   // a run of the Coppice: on foot from the Old Barn with what survived ('walk'), or later with the saved chess set ('saved')
-  function beginSet(set, from) {
+  function beginSet(set, from, level) {
     fileRun(); const p = S.prof, last = S.run && S.run.log.end; p.runs++;
-    S.run = G.newRun({ n: p.runs, area: 2, set: JSON.parse(JSON.stringify(set)), from, seed: (Math.random() * 4294967296) >>> 0, seenPuzzles: p.puzzles, now: now() }); if (p.coach) S.run.log.coach = 1;
+    S.run = G.newRun({ n: p.runs, level, area: 2, set: JSON.parse(JSON.stringify(set)), from, seed: (Math.random() * 4294967296) >>> 0, seenPuzzles: p.puzzles, now: now() }); if (p.coach) S.run.log.coach = 1;
     if (last) S.run.log.gap = Math.round((now() - last) / 1000); S.screen = 'run'; save(true); resume();
   }
   function fileRun() { if (S.run && !S.run.filed) { if (!S.run.done) G.end(S.run, 'left', now()); bank(); S.run.filed = true; S.logs.push(S.run.log); if (S.logs.length > 200) S.logs.shift(); WP_STORE.saveLog(S.run.log); } }
@@ -226,7 +244,7 @@
   function runSheet() {
     const g = W.runGuide, H = W.helpers, far = S.prof.cleared[1], tok = { easy: 'easy', hard: 'hard', puzzle: 'puzzle', dungeon: 'keep' };
     const stopCard = k => { const K = W.kinds[k], T = G.woodOf(1); return '<li><p class="kindrow">' + WP_MAP.token(tok[k]) + '<b class="name">' + esc(U[k + 'Name']) + '</b><span class="wood">' + WP_WORLD.timber() + '<b>+' + (T.place + (k === 'dungeon' ? T.game : 0)) + '</b></span></p><p class="pays"><i class="pm">+</i><span><b class="sr">' + esc(U.gainLabel) + ': </b>' + esc(K.pros) + '</span></p><p class="costs"><i class="pm">&minus;</i><span><b class="sr">' + esc(U.costLabel) + ': </b>' + esc(K.cons) + '</span></p></li>'; };
-    sheet('<h2>' + esc(g.title) + '</h2><p class="lede">' + esc(g.intro) + '</p><p class="lede">' + esc(g.ends) + '</p><div class="keeplose"><div><h3>' + esc(U.keepLabel) + '</h3><p>' + esc(g.keep) + '</p></div><div><h3>' + esc(U.loseLabel) + '</h3><p>' + esc(g.lose) + '</p></div></div><h3 class="part">' + esc(g.stopsTitle) + '</h3><ul class="stoplist">' + ['easy', 'hard', 'puzzle', 'dungeon'].map(stopCard).join('') + '</ul><p class="lede">' + esc(g.advice) + '</p><p class="lede">' + esc(g.full) + '</p>' + (far ? '<h3 class="part">' + esc(U.coppiceGuideTitle) + '</h3>' + U.coppiceGuide.map(x => '<p class="lede">' + esc(x) + '</p>').join('') : '') + '<h3 class="part">' + esc(H.title) + '</h3><p class="lede">' + esc(H.line) + '</p><ul class="stoplist helpers">' + H.rows.map(h => '<li><p class="kindrow">' + (h[0] === 'hint' ? WP_MAP.token('puzzle') : '<span class="em">' + A.emblem(h[0]) + '</span>') + '<b class="name">' + esc(h[1]) + '</b><span class="tag">' + esc(h[2]) + '</span></p><p class="how">' + esc(h[3]) + '</p></li>').join('') + '</ul><div class="foot flat stick two">' + btn('shut', U.gotIt) + btn('demo', U.demoOpen, 'quiet') + '</div>', { demo: () => demo(route) });
+    sheet('<h2>' + esc(g.title) + '</h2><p class="lede">' + esc(g.intro) + '</p><p class="lede">' + esc(g.ends) + '</p><p class="lede">' + esc(U.levelGuide) + '</p><div class="keeplose"><div><h3>' + esc(U.keepLabel) + '</h3><p>' + esc(g.keep) + '</p></div><div><h3>' + esc(U.loseLabel) + '</h3><p>' + esc(g.lose) + '</p></div></div><h3 class="part">' + esc(g.stopsTitle) + '</h3><ul class="stoplist">' + ['easy', 'hard', 'puzzle', 'dungeon'].map(stopCard).join('') + '</ul><p class="lede">' + esc(g.advice) + '</p><p class="lede">' + esc(g.full) + '</p>' + (far ? '<h3 class="part">' + esc(U.coppiceGuideTitle) + '</h3>' + U.coppiceGuide.map(x => '<p class="lede">' + esc(x) + '</p>').join('') : '') + '<h3 class="part">' + esc(H.title) + '</h3><p class="lede">' + esc(H.line) + '</p><ul class="stoplist helpers">' + H.rows.map(h => '<li><p class="kindrow">' + (h[0] === 'hint' ? WP_MAP.token('puzzle') : '<span class="em">' + A.emblem(h[0]) + '</span>') + '<b class="name">' + esc(h[1]) + '</b><span class="tag">' + esc(h[2]) + '</span></p><p class="how">' + esc(h[3]) + '</p></li>').join('') + '</ul><div class="foot flat stick two">' + btn('shut', U.gotIt) + btn('demo', U.demoOpen, 'quiet') + '</div>', { demo: () => demo(route) });
     $('.sheet').classList.add('guide');
   }
 
@@ -283,8 +301,8 @@
   function rules() { sheet('<h2>' + esc(U.rulesTitle) + '</h2><ul class="rules">' + U.rules.map(r => '<li>' + esc(r) + '</li>').join('') + '</ul><div class="foot flat">' + btn('shut', U.gotIt) + '</div>', {}); }
   function logText() {
     const all = S.logs.concat(S.run && !S.run.filed ? [S.run.log] : []), d = t => t ? new Date(t).toISOString().slice(0, 16).replace('T', ' ') : '-';
-    const head = all.map(l => 'run ' + l.n + ' chess set ' + (l.road === 2 ? 'player' : 'learner') + ' | began ' + d(l.start) + ' from ' + (l.from || '-') + (l.gap != null ? ' ' + l.gap + 's after the last run' : '') + ' | ' + (l.ended || 'still on') + (l.at ? ' at place ' + l.at : '') + ' | cleared ' + cleared3(l) + (l.lesson ? ' | lesson: ' + l.lesson.claim + ', replay ' + (l.lesson.tries.length ? (l.lesson.ok ? 'found' : 'not found') : 'skipped') : ''));
-    return 'Woodpusher log, version 3\nopened: ' + S.opens.map(d).join(', ') + '\n' + head.join('\n') + '\n\n' + JSON.stringify(all);
+    const head = all.map(l => 'run ' + l.n + ' chess set ' + (l.road === 2 ? 'player' : 'learner') + ' level ' + G.levelOf(l) + ' | began ' + d(l.start) + ' from ' + (l.from || '-') + (l.gap != null ? ' ' + l.gap + 's after the last run' : '') + ' | ' + (l.ended || 'still on') + (l.at ? ' at place ' + l.at : '') + ' | cleared ' + cleared3(l) + (l.lesson ? ' | lesson: ' + l.lesson.claim + ', replay ' + (l.lesson.tries.length ? (l.lesson.ok ? 'found' : 'not found') : 'skipped') : ''));
+    return 'Woodpusher log, version 4\nopened: ' + S.opens.map(d).join(', ') + '\n' + head.join('\n') + '\n\n' + JSON.stringify(all);
   }
   const cleared3 = l => l.stops.filter(s => s.res === 'W' || (s.res === 'D' && s.kind !== 'dungeon')).map(s => s.stop).filter((x, i, a) => a.indexOf(x) === i).join(',') || 'none';
   async function copyLog() {
@@ -360,7 +378,7 @@
   // ================= five boards for people who know the moves =================
   function testIntro() {
     show('title', '<div class="heroart">' + A.hero + '</div><div class="head"><h2>' + esc(U.startPlayer) + '</h2><p class="tagline">' + esc(U.testIntro) + '</p></div><div class="foot">' + btn('go', U.testStart) + btn('road1', U.startLearner, 'wood') + '<div class="links"><button class="link" data-a="back">' + esc(U.back) + '</button><button class="link" data-a="lessons">' + esc(U.askLessons) + '</button></div></div>');
-    acts = { go: () => { S.prof.test = { i: 0, ok: [] }; S.screen = 'test'; save(); test(); }, road1: () => { S.prof.knows = true; begin(1, 'title'); }, back: () => title(), lessons: learn };
+    acts = { go: () => { S.prof.test = { i: 0, ok: [] }; S.screen = 'test'; save(); test(); }, road1: () => { S.prof.knows = true; pickLevel(1, n => begin(1, 'title', n), { road: 1, one: 1 }); }, back: () => title(), lessons: learn };
   }
   function test() {
     S.screen = 'test'; const T = S.prof.test, all = WP_PUZZLES.placement;
@@ -368,7 +386,7 @@
     if (T.i >= all.length) {
       const n = T.ok.filter(Boolean).length, pass = n >= 4; S.prof.knows = true; if (pass) S.prof.road2 = true; S.prof.testDone = { n, moves: T.moves }; save();
       show('title', '<div class="heroart">' + A.hero + '</div><div class="head"><h2>' + esc(pass ? U.startPlayer : U.startLearner) + '</h2><p class="tagline">' + esc(fill(pass ? U.testPass : U.testFail, { n })) + '</p></div><div class="foot">' + btn('go', U.startRun) + '<div class="links">' + (pass ? '' : '<button class="link" data-a="lessons">' + esc(U.askLessons) + '</button>') + '<button class="link" data-a="home">' + esc(U.toWorld) + '</button></div></div>');
-      acts = { go: () => { S.prof.test = null; begin(pass ? 2 : 1, 'test'); }, lessons: learn, home: () => { S.prof.test = null; S.prof.road = pass ? 2 : 1; S.screen = 'title'; save(); title(); } }; return;
+      acts = { go: () => pickLevel(1, n => { S.prof.test = null; begin(pass ? 2 : 1, 'test', n); }, { road: pass ? 2 : 1, one: 1 }), lessons: learn, home: () => { S.prof.test = null; S.prof.road = pass ? 2 : 1; S.screen = 'title'; save(); title(); } }; return;
     }
     quiz(all[T.i], { head: fill(U.testN, { i: T.i + 1 }), tries: 1, answer: (u, ok) => { T.ok.push(ok); (T.moves = T.moves || []).push(all[T.i].id + ':' + u); T.shown = true; save(); }, next: () => { T.i++; T.shown = false; save(); test(); }, shown: T.shown, right: T.ok[T.i] });
   }
@@ -410,7 +428,7 @@
     }
     acts = { place: b => look(+b.dataset.id), walk: () => { if (pick < 0 || !G.go(r, pick)) return; save(); enter(); } };
     const news = (r.costNote ? [r.costNote] : []).concat(r.notes ? (r.notesFrom === 'D' ? [U.drawPass] : []).concat(r.notes.map(noteText)) : []);
-    if (first || opts[0].kind !== 'dungeon') card('none', '<b class="name">' + esc(area.name) + '</b><p class="waits">' + esc(first ? area.intro : area.line) + '</p>'); else look(0);
+    if (first || opts[0].kind !== 'dungeon') card('none', '<b class="name">' + esc(fill(U.levelIn, { name: area.name, level: levelName(G.levelOf(r)) })) + '</b><p class="waits">' + esc(first ? area.intro : area.line) + '</p>'); else look(0);
     if (news.length) sheet('<div class="news">' + news.map(t => '<p>' + esc(t) + '</p>').join('') + '</div><div class="foot flat">' + btn('ok', U.gotIt) + '</div>', { stay: 1, ok: () => { r.notes = null; r.costNote = null; save(); closeSheet(); } });
     else if ((S.prof.coach || S.prof.runs === 1) && once('howRun')) { save(); sheet('<div class="card goal"><h2>' + esc(U.howRunTitle) + '</h2>' + U.howRun.map(t => '<p>' + esc(t) + '</p>').join('') + '</div><div class="foot flat two">' + btn('ok', U.gotIt) + btn('demo', U.demoOffer, 'quiet') + '</div>', { ok: closeSheet, demo: () => demo(map) }); }
   }
@@ -433,7 +451,7 @@
   // ================= the dungeon door, before each full game =================
   function gate() {
     const r = S.run, info = G.stopInfo(r), foe = W.foes[info.enc], idea = W.ideas[W.ideaOf[info.enc]], drawn = r.notesFrom === 'D' && r.notes;
-    show('gateview', bar() + '<div class="gatepic">' + WP_MAP.dungeon(r.area) + '</div><div class="who"><div class="face">' + WP_MAP.foe(info.enc) + '</div><div class="names"><span class="label">' + esc(fill(U.dungeonGame, { i: G.gameNo(r), n: G.gamesOf(r) })) + '</span><h2>' + esc(foe.name) + '</h2><p class="sub">' + esc(foe.title) + '</p></div></div><div class="card says fx-say">' + esc(drawn ? U.drawBoss : fill(foe.before, { list: listOf(info.enemy) })) + '</div>' + (drawn && r.notes.length ? '<div class="card dark notes">' + r.notes.map(n => '<p>' + esc(noteText(n)) + '</p>').join('') + '</div>' : ideaCard(idea)) + '<div class="grow"></div><p class="label yours">' + esc(U.army) + '</p>' + army() + '<div class="foot">' + btn('go', U.gameStart) + '</div>');
+    show('gateview', bar() + '<div class="gatepic">' + WP_MAP.dungeon(r.area) + '</div><div class="who"><div class="face">' + WP_MAP.foe(info.enc) + '</div><div class="names"><span class="label">' + esc(fill(U.levelIn, { name: fill(U.dungeonGame, { i: G.gameNo(r), n: G.gamesOf(r) }), level: levelName(G.levelOf(r)) })) + '</span><h2>' + esc(foe.name) + '</h2><p class="sub">' + esc(foe.title) + '</p></div></div><div class="card says fx-say">' + esc(drawn ? U.drawBoss : fill(foe.before, { list: listOf(info.enemy) })) + '</div>' + (drawn && r.notes.length ? '<div class="card dark notes">' + r.notes.map(n => '<p>' + esc(noteText(n)) + '</p>').join('') + '</div>' : ideaCard(idea)) + '<div class="grow"></div><p class="label yours">' + esc(U.army) + '</p>' + army() + '<div class="foot">' + btn('go', U.gameStart) + '</div>');
     if ($('.mini-board')) mini($('.mini-board'), idea); acts = { go: start };
   }
   // ================= a fight =================
@@ -576,7 +594,7 @@
   async function loss(rise) {
     const r = S.run, F = r.fight, info = G.stopInfo(r), boss = info.kind === 'dungeon', lost = S.logs.filter(l => l.ended === 'lost').length; r.phase = 'loss';
     if (boss && r.road === 1 && !S.prof.road2) { S.prof.road2 = true; r.opened = true; save(); }
-    const more = r.opened ? U.startPlayerOpen : boss ? W.foes[info.enc].name + ': ' + W.foes[info.enc].lose : r.area === 2 ? fill(U.lossStop, { place: placeText(r.area, r.stop) }) + ' ' + U.lossSaved : lost < 2 ? cap(placeText(r.area, r.stop)) + '. ' + U.lossFirst : fill(U.lossStop, { place: placeText(r.area, r.stop) }), sub = more;
+    const more = r.opened ? U.startPlayerOpen : boss ? W.foes[info.enc].name + ': ' + W.foes[info.enc].lose : r.area === 2 ? fill(U.lossStop, { place: placeText(r.area, r.stop) }) + ' ' + U.lossSaved : lost < 2 ? cap(placeText(r.area, r.stop)) + '. ' + U.lossFirst : fill(U.lossStop, { place: placeText(r.area, r.stop) }), n = G.levelOf(r), row3 = n > 1 && [r.log].concat(S.logs.filter(l => l !== r.log && l.ended !== 'left').slice(-2)).filter(l => l.ended === 'lost' && G.levelOf(l) === n).length === 3, sub = more + (row3 ? ' ' + U.easierHint : '');
     const tk = show('loss' + (rise ? ' rise' : ''), '<div class="head"><h2>' + esc(U.lostTitle) + '</h2><p class="sub">' + esc(sub) + '</p></div><div class="board"></div><div class="card lesson"><p class="lead">' + esc(LS.lead) + '</p><p class="say" aria-live="polite">' + esc(U.reading) + '</p></div><div class="grow"></div><div class="foot"><div class="earned"></div><div class="two"></div>' + btn('again', U.toWorld) + '<div class="links"><button class="link" data-a="menu">' + esc(U.menu) + '</button><button class="link" data-a="names">' + esc(W.squares.open) + '</button></div></div>');
     const earned = () => { const n = G.timberOf(r.log), m = r.won || []; $('.earned').innerHTML = n || m.length ? '<div class="gains">' + chip(0, fill(U.timberSoFar, { n: n + m.reduce((a, k) => a + G.MARKS[k][1], 0) })) + '</div>' : ''; }; earned();
     acts = { again: () => { fileRun(); S.screen = 'title'; save(); title(); } };
@@ -604,8 +622,11 @@
 
   // ================= the dungeon cleared: the next area opens =================
   function cleared() {
-    const r = S.run, A1 = W.areas[r.area], next = W.areas[r.area + 1], news = !S.prof.cleared[r.area]; if (r.kept) return after(); if (news) { S.prof.cleared[r.area] = now(); r.news = true; } if (r.road === 1 && !S.prof.road2) S.prof.road2 = true; bank(); save(true);
-    show('title won', '<div class="heroart">' + A.hero + '</div><div class="head"><h2>' + esc(U.clearedTitle) + '</h2><p class="tagline">' + esc(A1.cleared) + (r.news && next ? ' ' + esc(fill(U.areaOpen, { name: next.name })) : '') + '</p></div>' + tallyRows(G.timberLines(r.log), r.won || []) + '<div class="foot">' + btn('go', U.toWorld) + '</div>');
+    const r = S.run, A1 = W.areas[r.area], next = W.areas[r.area + 1], news = !S.prof.cleared[r.area]; if (r.kept) return after(); if (news) { S.prof.cleared[r.area] = now(); r.news = true; } if (r.road === 1 && !S.prof.road2) S.prof.road2 = true; bank();
+    const p = S.prof, lv = G.levelOf(r), mine = p.medals[r.area] = p.medals[r.area] || {};
+    if (!r.medal) { r.medal = mine[lv] && r.log.level ? 'again' : 'new'; if (r.medal === 'new') r.opens = LV.find(n => G.LEVELS[n].needs === lv) || 0; mine[lv] = mine[lv] || now(); } save(true);
+    const won = '<p class="sub medalline">' + esc(r.medal === 'new' ? fill(U.medalWon, { place: A1.dungeon, level: levelName(lv), medal: W.levels[lv].medal }) : fill(U.medalAgain, { level: levelName(lv) })) + (r.opens ? ' ' + esc(fill(U.levelOpened, { level: levelName(r.opens), area: inText(A1.name) })) : '') + '</p>';
+    show('title won medalled', '<div class="heroart">' + WP_WORLD.medal(lv, 'won') + '</div><div class="head"><h2>' + esc(U.clearedTitle) + '</h2><p class="tagline">' + esc(A1.cleared) + (r.news && next ? ' ' + esc(fill(U.areaOpen, { name: next.name })) : '') + '</p>' + won + '</div>' + tallyRows(G.timberLines(r.log), r.won || []) + '<div class="foot">' + btn('go', U.toWorld) + '</div>');
     if (next && r.area === 1) { $('[data-a=go]').textContent = U.next; acts = { go: () => { r.kept = 1; save(); after(); } }; return; }
     acts = { go: () => home('area' + r.area) };
   }
@@ -617,7 +638,7 @@
     const card = (k, z, label) => { const h = '<span class="setrow"><span class="h3">' + esc(label) + '</span><span class="sub">' + esc(fill(U.setCount, { n: z.army.length, s: G.strengthIn(z) })) + '</span></span><span class="army kept">' + unitsSet(z) + '</span>' + usesRow(z).replace(/^<p/, '<span').replace(/p>$/, 'span>'); return !same ? '<button class="pick set" data-a="' + k + '" aria-pressed="false">' + h + '</button>' : '<div class="pick set only">' + h + '</div>'; };
     show('reward after', '<header class="bar"><span class="h3">' + esc(W.areas[1].dungeon) + '</span><button class="iconbtn" data-a="menu">' + esc(U.menu) + '</button></header><div class="pad head"><h2>' + esc(U.afterTitle) + '</h2><p class="sub">' + esc(!same ? U.afterChoose : U.afterFirst) + '</p></div><div class="picks grow' + (!same ? ' both' : '') + '">' + card('today', today, U.setToday) + (!same ? card('before', was, U.setBefore) : '') + '</div><p class="sub walkline">' + esc(U.walkOnLine) + '</p><div class="foot">' + btn('walk', fill(U.walkOn, { name: inText(W.areas[2].name) }), keep ? '' : 'off') + btn('home', U.toWorld, keep ? 'quiet' : 'quiet off') + '</div>');
     const pick = k => () => { keep = k; $$('.pick.set').forEach(x => { const on = x.dataset.a === k; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); $$('.foot .btn').forEach(x => x.classList.remove('off')); }, settle = () => { if (!keep) return false; if (keep === 'today') p.saved = Object.assign(today, { at: now() }); return true; };
-    acts = { today: pick('today'), before: pick('before'), walk: () => { if (settle()) beginSet(today, 'walk'); }, home: () => { if (settle()) home('area2'); } };
+    acts = { today: pick('today'), before: pick('before'), walk: () => { if (keep) pickLevel(2, n => { if (settle()) beginSet(today, 'walk', n); }, { last: G.levelOf(r) }); }, home: () => { if (settle()) home('area2'); } };
   }
 
   // ---- start ----
@@ -647,10 +668,15 @@
     if (r && r.done === 'cleared' && r.area === 1 && r.army && r.uses) fit(G.setOf(r)); for (const l of logs || []) { try { fit(G.setFromLog(l)); } catch (e) { /* a log this build cannot read */ } }
     if (best) p.saved = Object.assign(best, { at: 1 });
   }
+  // A save from before there were levels: all of it was medium, so an area already cleared has its medium medal, and hard is open there.
+  function levels(p) {
+    if (p.news7) return; p.news7 = 1; p.medals = Object.assign({}, p.medals); for (const a in p.cleared || {}) if (p.cleared[a]) p.medals[a] = Object.assign({ [G.MEDIUM]: p.cleared[a] }, p.medals[a]);
+    if (p.runs) { p.newLevels = 1; p.level = G.MEDIUM; }
+  }
   const opened = WP_STORE.open(), take = d => { d = bring(d); if (d) { limits(d);
-    const old = d.prof && d.prof.timber == null, had5 = d.prof && d.prof.help == null, had6 = d.prof && !d.prof.news6; S = Object.assign(fresh(), tune(d)); S.prof = Object.assign(fresh().prof, d.prof);
+    const old = d.prof && d.prof.timber == null, had5 = d.prof && d.prof.help == null, had6 = d.prof && !d.prof.news6, had7 = d.prof && !d.prof.news7; S = Object.assign(fresh(), tune(d)); S.prof = Object.assign(fresh().prof, d.prof);
     if (old) { const p = S.prof; for (const l of S.logs) if (l.rules >= 3 && l.stops) p.timber += G.timberOf(l); if (p.timber) p.gift = p.timber; p.timber += p.owe || 0; delete p.owe; p.coach = !p.knows && !p.road2; if (p.proDone) p.pro = 0; }   // a save from before the workshop: pay for past runs once
-    if (had5 && S.prof.runs) S.prof.newHelp = 1; if (had6) { S.prof.news6 = 0; coppice(S.prof, S.logs, S.run); } return true; } return false; };
+    if (had5 && S.prof.runs) S.prof.newHelp = 1; if (had6) { S.prof.news6 = 0; coppice(S.prof, S.logs, S.run); } if (had7) { S.prof.news7 = 0; levels(S.prof); } return true; } return false; };
   const noteOpen = () => { S.opens.push(now()); if (S.opens.length > 60) S.opens.shift(); };
   const had = take(opened.local); noteOpen();
   if (had) route(); else {                                    // nothing in this browser: give the account a moment before offering a fresh start
@@ -662,7 +688,7 @@
     const q = d.prof || {}, p = S.prof; if (q.markGift && !p.markGift) p.markGift = q.markGift; if (q.tuned) p.tuned = 1; if (q.newHelp || (q.help == null && q.runs)) p.newHelp = 1; p.have = Object.assign({}, p.have); for (const k in q.have || {}) p.have[k] = Math.max(p.have[k] || 0, q.have[k]); const have = new Set(S.logs.map(l => l.seed)); p.best = Math.max(p.best, q.best || 0); p.road2 = p.road2 || !!q.road2; p.proDone = p.proDone || !!q.proDone; p.knows = p.knows || !!q.knows; p.seen = Object.assign({}, q.seen, p.seen); p.cleared = Object.assign({}, q.cleared, p.cleared);
     p.owned = Object.assign({}, q.owned, p.owned); p.left = Object.assign({}, q.left, p.left); if (q.timber == null) { for (const l of d.logs || []) if (l.rules >= 3 && l.stops && !have.has(l.seed)) p.timber += G.timberOf(l); } else p.timber = Math.max(p.timber || 0, q.timber); p.marks = Object.assign({}, p.marks); for (const k in q.marks || {}) p.marks[k] = Math.max(p.marks[k] || 0, q.marks[k]);
     const past = (d.logs || []).filter(l => !have.has(l.seed)); if (d.run && !d.run.filed && !(S.run && d.run.seed === S.run.seed)) past.push(d.run.log); const known = new Set((d.logs || []).map(l => l.seed).concat(d.run ? d.run.seed : [])), mine = S.logs.concat(S.run && !S.run.filed ? S.run.log : []).filter(l => !known.has(l.seed)).length;
-    S.logs = past.concat(S.logs); p.runs = Math.max(p.runs, (q.runs || 0) + mine); if (!q.news6) { const o = Object.assign({}, q); coppice(o, d.logs, d.run); if (o.newArea) p.newArea = 1; if (o.saved && !p.saved) p.saved = o.saved; } else if (q.saved && (!p.saved || (q.saved.at || 0) > (p.saved.at || 0))) p.saved = q.saved; S.opens = (d.opens || []).concat(S.opens).slice(-60); if (S.run) { S.run.n = S.run.log.n = p.runs; } S.rev = Math.max(S.rev || 0, d.rev || 0);
+    S.logs = past.concat(S.logs); p.runs = Math.max(p.runs, (q.runs || 0) + mine); if (!q.news6) { const o = Object.assign({}, q); coppice(o, d.logs, d.run); if (o.newArea) p.newArea = 1; if (o.saved && !p.saved) p.saved = o.saved; } else if (q.saved && (!p.saved || (q.saved.at || 0) > (p.saved.at || 0))) p.saved = q.saved; { const o = Object.assign({}, q); levels(o); if (o.newLevels && !q.news7) p.newLevels = 1; const m = p.medals = Object.assign({}, p.medals); for (const a in o.medals || {}) m[a] = Object.assign({}, o.medals[a], m[a]); if (p.level == null && o.level) p.level = o.level; } S.opens = (d.opens || []).concat(S.opens).slice(-60); if (S.run) { S.run.n = S.run.log.n = p.runs; } S.rev = Math.max(S.rev || 0, d.rev || 0);
   }
   opened.account.then(d => { d = bring(d); if (d && touched) d = tune(d); const newer = d && (d.rev || 0) > (S.rev || 0); if (newer && !touched) { const o = S.opens; if (take(d)) { S.opens = S.opens.concat(o.slice(-1)); route(); } } else if (touched) { if (newer) join(d); WP_STORE.save(S); } });
   window.WP_DEBUG = { state: () => S, think, logText, route };

@@ -949,3 +949,29 @@ Object.assign(WP_WORDS.ui, {
     ['skewer', 'A pin turned round: the bigger piece stands in front. When it steps away, the one behind is taken.']
   );
 })(globalThis.WP_WORDS);
+
+// ---- Round 7: five levels in every area, and a medal for each one beaten. ----
+WP_WORDS.levels = {
+  1: { name: 'Very easy', medal: 'Acorn', line: 'Opponents miss a lot. For a rating near 500.' },
+  2: { name: 'Easy', medal: 'Copper Penny', line: 'They take what you leave loose. For 600 to 900.' },
+  3: { name: 'Medium', medal: 'Brass Shield', line: 'They see forks and loose pieces. For 1,000 to 1,200.' },
+  4: { name: 'Hard', medal: 'Silver Star', line: 'They plan ahead and seldom slip. For 1,300 to 1,700.' },
+  5: { name: 'Very hard', medal: 'Gold Crown', line: 'They give nothing away. For 1,800 to 2,000.' },
+};
+Object.assign(WP_WORDS.ui, {
+  chooseLevel: 'Choose a level',
+  levelLine: 'Your pieces and timber are the same on every level. Only the opponents change.',
+  levelLocked: 'Beat {place} on {level} to open this.',
+  levelStart: 'Start here',
+  medalWon: '{place} is yours on {level}. You have won the {medal}!',
+  medalAgain: 'Won again on {level}. The medal was already yours.',
+  levelOpened: '{level} is now open for {area}.',
+  medalsHave: '{n} of 5 medals',
+  newLevelsTitle: 'Five levels now',
+  newLevelsLine: 'What you have played so far was Medium, and an area you already won has its Medium medal.',
+  levelGuide: 'Every area has five levels, and three are open from the start. Beat an area on Medium to open Hard there, and on Hard to open Very hard there. Each level you beat gives a medal for that area.',
+  easierHint: 'There is an easier level if you would like one. Plenty of good players start there.',
+  medalsLabel: 'Medals',
+  levelIn: '{name}, {level}',
+  medalGot: '{medal}, won',
+});

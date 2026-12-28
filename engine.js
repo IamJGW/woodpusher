@@ -170,24 +170,40 @@
     return l.map((m, i) => i).sort((x, y) => s[y] - s[x]).map(i => l[i]);
   }
   function count(p, side) { const b = p.b; for (let i = 0; i < 64; i++) { const v = b[i] * side; if (v > 0 && v !== K) return 1; } return 0; }
+  // Quiet moves that worked elsewhere in the same search are tried earlier. That changes how fast an answer comes, never which one.
+  const HIST = new Int32Array(4096), KILL = new Int32Array(64);
+  const newSearch = () => { HIST.fill(0); KILL.fill(0); };
+  const safe = (p, side) => !attacked(p, side > 0 ? p.wk : p.bk, -side);       // the side that just moved has not left its king in check
+  function sorted(p, l, ply) {
+    const b = p.b, n = l.length, s = new Array(n), k = KILL[ply & 63];
+    for (let i = 0; i < n; i++) { const m = l[i], v = Math.abs(b[to(m)]), h = v ? VAL[v] * 8 - VAL[Math.abs(b[from(m)])] + 1000000 : m === k ? 900000 : Math.min(800000, HIST[m & 4095]); s[i] = h + (promo(m) === Q ? 700000 : promo(m) ? -1 : 0); }
+    for (let i = 1; i < n; i++) { const x = s[i], m = l[i]; let j = i - 1; while (j >= 0 && s[j] < x) { s[j + 1] = s[j]; l[j + 1] = l[j]; j--; } s[j + 1] = x; l[j + 1] = m; }
+    return l;
+  }
+  function stuck(p) { const c = p.stm; for (const m of pseudo(p)) { const u = make(p, m), ok = safe(p, c); undo(p, u); if (ok) return false; } return true; }      // no legal move
   function quiet(p, a, z, d, o) {
     nodes++;
     if (o.rout) { if (!count(p, -1)) return (ROUT - 50) * p.stm; } if (!count(p, 1)) return -(ROUT - 50) * p.stm;
-    let e = evaluate(p) * p.stm; if (e >= z) return e; if (e > a) a = e; if (d === 0) return a;
-    for (const m of order(p, moves(p, true))) { if (promo(m) && promo(m) !== Q) continue; const u = make(p, m); const v = -quiet(p, -z, -a, d - 1, o); undo(p, u); if (v > a) a = v; if (a >= z) break; }
+    let e = evaluate(p) * p.stm; if (e >= z) return e; if (e > a) a = e; if (d === 0) return a; const c = p.stm;
+    for (const m of sorted(p, pseudo(p, true), 63)) { if (promo(m) && promo(m) !== Q) continue; const u = make(p, m); if (!safe(p, c)) { undo(p, u); continue; } const v = -quiet(p, -z, -a, d - 1, o); undo(p, u); if (v > a) a = v; if (a >= z) break; }
     return a;
   }
   function alphabeta(p, d, a, z, ply, o) {
     nodes++;
-    if (o.rout && !count(p, -1)) { if (!(p.stm < 0 && inCheck(p, -1) && !moves(p).length)) return (ROUT - ply) * p.stm; }
-    if (!count(p, 1)) { if (!(p.stm > 0 && inCheck(p, 1) && !moves(p).length)) return -(ROUT - ply) * p.stm; }
-    const l = moves(p); if (!l.length) return inCheck(p, p.stm) ? -(MATE - ply) : 0;
-    if (d <= 0) return o.q ? quiet(p, a, z, o.qd || 4, o) : evaluate(p) * p.stm;
-    for (const m of order(p, l)) { const u = make(p, m); const v = -alphabeta(p, d - 1, -z, -a, ply + 1, o); undo(p, u); if (v > a) a = v; if (a >= z) break; }
-    return a;
+    if (o.rout && !count(p, -1)) { if (!(p.stm < 0 && inCheck(p, -1) && stuck(p))) return (ROUT - ply) * p.stm; }
+    if (!count(p, 1)) { if (!(p.stm > 0 && inCheck(p, 1) && stuck(p))) return -(ROUT - ply) * p.stm; }
+    if (d <= 0) return stuck(p) ? inCheck(p, p.stm) ? -(MATE - ply) : 0 : o.q ? quiet(p, a, z, o.qd || 4, o) : evaluate(p) * p.stm;
+    const c = p.stm; let some = false;
+    for (const m of sorted(p, pseudo(p), ply)) {
+      const u = make(p, m); if (!safe(p, c)) { undo(p, u); continue; } some = true;
+      const v = -alphabeta(p, d - 1, -z, -a, ply + 1, o); undo(p, u); if (v > a) a = v;
+      if (a >= z) { if (!u.cap) { KILL[ply & 63] = m; HIST[m & 4095] += d * d; } break; }
+    }
+    return some ? a : inCheck(p, c) ? -(MATE - ply) : 0;
   }
-  const valueOf = (p, m, d, o) => { const u = make(p, m); const v = -alphabeta(p, d - 1, -1e9, 1e9, 1, o); undo(p, u); return v; };   // for the side to move
+  const valueOf = (p, m, d, o) => { newSearch(); const u = make(p, m); const v = -alphabeta(p, d - 1, -1e9, 1e9, 1, o); undo(p, u); return v; };   // for the side to move
   function best(p, d, o, rnd) {
+    newSearch();
     let l = moves(p); if (rnd) for (let i = l.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); const t = l[i]; l[i] = l[j]; l[j] = t; }
     l = order(p, l); let a = -1e9, bm = 0;
     for (const m of l) { const u = make(p, m); const v = -alphabeta(p, d - 1, -1e9, -a, 1, o); undo(p, u); if (v > a || !bm) { a = v; bm = m; } }

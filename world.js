@@ -369,3 +369,51 @@
 
   globalThis.WP_WORLD = { draw: draw, scene: scene, mark: mark, item: item, timber: timber, spots: Object.keys(SP) };
 })();
+
+/* Woodpusher medals: one for each level of an area.
+   WP_WORLD.medal(level 1..5, 'won' | 'open' | 'locked') -> svg string. Flat fills only, no ids.
+   1 Acorn (lime and walnut)  2 Copper Penny (round)  3 Brass Shield  4 Silver Star  5 Gold Crown */
+(function (root) {
+  var W = root.WP_WORLD || (root.WP_WORLD = {}), BL = '#2E1A08', STRAW = '#FFF1C9', WAL = '#A67C48', i, st = '';
+  for (i = 0; i < 16; i++) st += (i ? 'L' : 'M') + (24 + (i % 2 ? 12.6 : 21) * Math.sin(i * Math.PI / 8)).toFixed(1) + ' ' + (24 - (i % 2 ? 12.6 : 21) * Math.cos(i * Math.PI / 8)).toFixed(1);
+  // outline of each medal, and the half that lies in shade
+  var O = [0,
+      'M22.5 10.5Q23 6 20.5 3.5L25 2.5Q26.5 6 25.5 10.5Q39 11 39 20.5Q39 23 36.5 23.5Q35 37 24 46Q13 37 11.5 23.5Q9 23 9 20.5Q9 11 22.5 10.5Z',
+      'M24 4.5a19.5 19.5 0 1 0 .01 0Z',
+      'M6.5 5.5H41.5V23Q41.5 37.5 24 45.5Q6.5 37.5 6.5 23Z',
+      st + 'Z',
+      'M10.5 20L8 7.5L17.5 13L24 5.5L30.5 13L40 7.5L37.5 20A16.5 16.5 0 1 1 10.5 20Z'],
+    SH = [0,
+      'M24 23.5H36.5Q35 37 24 46Z',
+      'M24 4.5a19.5 19.5 0 0 1 0 39Z',
+      'M24 5.5H41.5V23Q41.5 37.5 24 45.5Z',
+      0,
+      'M24 5.5L30.5 13L40 7.5L37.5 20A16.5 16.5 0 0 1 24 46Z'],
+    C = [0, ['#F5E6BF', '#D6B682'], ['#D07A3E', '#9C4C22', '#F3B183'], ['#E3A52A', '#A9700F', '#FFE38C'], ['#E4ECE8', '#9DB0AB', '#FFFFFF'], ['#FFD034', '#D08A0A', '#FFF3B0']];
+  function p(d, a) { return '<path d="' + d + '" ' + a + '/>'; }
+  function ln(d, c, w) { return p(d, 'fill="none" stroke="' + c + '" stroke-width="' + (w || 1.6) + '" stroke-linecap="round" stroke-linejoin="round"'); }
+  function face(n) {
+    var c = C[n], s = p(O[n], 'fill="' + c[0] + '"') + (SH[n] ? p(SH[n], 'fill="' + c[1] + '"') : '');
+    if (n === 1) s += p('M22.5 10.5Q23 6 20.5 3.5L25 2.5Q26.5 6 25.5 10.5Q39 11 39 20.5Q39 23 36.5 23.5H11.5Q9 23 9 20.5Q9 11 22.5 10.5Z', 'fill="#8C6046"') + p('M24 10.5Q39 11 39 20.5Q39 23 36.5 23.5H24Z', 'fill="#5E3D2C"') +
+      ln('M14 18.5L18 14.5M20.5 19.5L25.5 13.5M28 19.5L32 15', '#3A2218', 1.5) + ln('M17 28Q18 34 22 38.5', '#FFF8E0', 2);
+    if (n === 2) s += ln('M24 8.5a15.5 15.5 0 1 0 .01 0Z', c[2], 1.5) + p('M24 12Q33 19 30.5 28Q29 33 24 36Q19 33 17.5 28Q15 19 24 12Z', 'fill="' + c[2] + '" stroke="' + BL + '" stroke-width="1.8" stroke-linejoin="round"') + ln('M24 17V36M24 24L28 20.5M24 29L20 25.5', BL, 1.6);
+    if (n === 3) s += ln('M10.5 9.5H37.5V23Q37.5 34.5 24 41Q10.5 34.5 10.5 23Z', c[2], 1.5) + p('M12 17L24 27L36 17V24L24 34L12 24Z', 'fill="' + STRAW + '" stroke="' + BL + '" stroke-width="1.8" stroke-linejoin="round"');
+    if (n === 4) {
+      for (i = 0; i < 8; i++) if (i % 2) s += p('M24 24L' + (24 + 21 * Math.sin(i * Math.PI / 4)).toFixed(1) + ' ' + (24 - 21 * Math.cos(i * Math.PI / 4)).toFixed(1) + 'L' + (24 + 12.6 * Math.sin((i + .5) * Math.PI / 4)).toFixed(1) + ' ' + (24 - 12.6 * Math.cos((i + .5) * Math.PI / 4)).toFixed(1) + 'Z', 'fill="' + c[1] + '"');
+      s += p('M24 3L28.8 12.4L24 24Z M45 24L35.6 28.8L24 24Z M24 45L19.2 35.6L24 24Z M3 24L12.4 19.2L24 24Z', 'fill="' + c[1] + '"') + p('M24 16a8 8 0 1 0 .01 0Z', 'fill="' + c[2] + '" stroke="' + BL + '" stroke-width="1.8"') + ln('M24 19.8a4.2 4.2 0 1 0 .01 0Z', c[1], 1.6);
+    }
+    if (n === 5) s += ln('M10.5 20H37.5', BL, 2) + ln('M13.5 23.5A11.8 11.8 0 1 0 34.5 23.5', c[2], 1.5) + p('M24 21.5L26.5 27L32.5 27.5L28 31.5L29.4 37.5L24 34.3L18.6 37.5L20 31.5L15.5 27.5L21.5 27Z', 'fill="' + STRAW + '" stroke="' + BL + '" stroke-width="1.7" stroke-linejoin="round"') +
+      p('M8 4.6a2.8 2.8 0 1 0 .01 0ZM24 2.4a2.8 2.8 0 1 0 .01 0ZM40 4.6a2.8 2.8 0 1 0 .01 0Z', 'fill="#E2472A" stroke="' + BL + '" stroke-width="1.2"');
+    return s + p(O[n], 'fill="none" stroke="' + BL + '" stroke-width="2.6" stroke-linejoin="round"');
+  }
+  W.medal = function (level, state) {
+    var n = Math.min(5, Math.max(1, level | 0)), k = state === 'won' ? 'won' : state === 'locked' ? 'locked' : 'open',
+      s = '<svg class="medal m' + n + ' ' + k + '" viewBox="0 0 48 48" aria-hidden="true">', y = n === 5 ? 3 : n === 1 ? 4 : 0;
+    if (k === 'won') s += face(n);
+    else {
+      s += p(O[n], 'fill="' + STRAW + '" fill-opacity="' + (k === 'open' ? .42 : .2) + '" stroke="' + WAL + '" stroke-width="2.4" stroke-linejoin="round" stroke-dasharray="' + (k === 'open' ? '4.5 3' : '1.5 3.5') + '" stroke-linecap="round"');
+      if (k === 'locked') s += '<g transform="translate(0 ' + y + ')">' + ln('M19.7 24V20.5a4.3 4.3 0 0 1 8.6 0V24', STRAW, 5) + ln('M19.7 24V20.5a4.3 4.3 0 0 1 8.6 0V24', BL, 2.6) + p('M16 23.5H32V34.5H16Z', 'fill="#5E3D2C" stroke="' + BL + '" stroke-width="2" stroke-linejoin="round"') + ln('M24 27.5V30.5', STRAW, 2.2) + '</g>';
+    }
+    return s + '</svg>';
+  };
+})(typeof self !== 'undefined' ? self : globalThis);
