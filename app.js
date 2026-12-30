@@ -92,7 +92,7 @@
     show('worldview', '<header class="bar"><h1 class="wordmark small">' + esc(U.title) + '</h1>' + pill(news && news.n) + '<button class="iconbtn" data-a="menu">' + esc(U.menu) + '</button></header><p class="maphint">' + esc(hint) + '</p><div class="worldmap">' + WP_WORLD.draw({ spots, timber: p.timber }) + '<claude-share class="share"></claude-share></div><section class="placecard none" aria-live="polite"></section>');
     const CARD = {
       area1: () => ['area', fill(U.areaN, { n: 1 }), W.areas[1].name, on ? under(1) : done ? W.areas[1].cleared : W.areas[1].line, '', on ? U.continueRun : U.areaHere, () => on ? resume() : pickLevel(1, (n, r) => begin(r, 'world', n)), 1],
-      area2: () => !done ? ['shut', '', '', W.spots.area2.shut] : ['area', fill(U.areaN, { n: 2 }), W.areas[2].name, on ? under(2) : done2 ? W.areas[2].cleared : W.areas[2].line, on ? '' : saved ? fill(U.setSaved, { list: listSet(saved), s: G.strengthIn(saved) }) : U.setNone, on ? U.continueRun : saved ? U.startSaved : '', () => on ? resume() : savedSheet(), 2],
+      area2: () => !done ? ['shut', '', '', W.spots.area2.shut] : ['area', fill(U.areaN, { n: 2 }), W.areas[2].name, on ? under(2) : done2 ? W.areas[2].cleared : W.areas[2].line, on ? '' : saved ? fill(U.setSaved, { list: listSet(saved), s: G.strengthIn(saved), level: levelName(G.levelOf(saved)) }) : U.setNone, on ? U.continueRun : saved ? U.startSaved : '', () => on ? resume() : savedSheet(), 2],
       workshop: () => ['workshop', '', W.spots.workshop.name, W.spots.workshop.line, fill(U.wsTimber, { n: p.timber }), U.enterWorkshop, () => workshop()],
       yard: () => ['yard', '', W.spots.yard.name, W.spots.yard.line, '', U.enterYard, yard] };
     const under = n => area === n ? U.runWaits : fill(U.runElsewhere, { name: inText(W.areas[area].name) });
@@ -116,8 +116,9 @@
   // the chess set saved from an Old Barn win, shown before it starts at the Coppice. Starting does not use it up
   function savedSheet() {
     const z = S.prof.saved; if (!z) return;
-    sheet('<h2>' + esc(U.startSavedTitle) + '</h2><div class="army big kept' + (z.army.length > 6 ? ' many' : '') + '">' + unitsSet(z) + '</div><p class="sub count">' + esc(fill(U.setCount, { n: z.army.length, s: G.strengthIn(z) })) + '</p>' + usesRow(z) + '<p class="sub">' + esc(U.startSavedLine) + '</p><div class="foot flat">' + btn('go', U.startSavedGo) + btn('shut', U.back, 'quiet') + '</div>', { go: () => pickLevel(2, n => beginSet(z, 'saved', n)) });
+    sheet('<h2>' + esc(U.startSavedTitle) + '</h2><div class="army big kept' + (z.army.length > 6 ? ' many' : '') + '">' + unitsSet(z) + '</div><p class="sub count">' + esc(setLine(z)) + '</p>' + usesRow(z) + '<p class="sub">' + esc(U.startSavedLine) + '</p><div class="foot flat">' + btn('go', U.startSavedGo) + btn('shut', U.back, 'quiet') + '</div>', { go: () => pickLevel(2, n => beginSet(z, 'saved', n), { set: z }) });
   }
+  const setLine = z => fill(U.setCount, { n: z.army.length, s: G.strengthIn(z), level: levelName(G.levelOf(z)) });
   const usesRow = z => z.habits.some(k => z.uses[k]) ? '<p class="usesrow">' + z.habits.filter(k => z.uses[k]).map(k => '<span>' + A.emblem(k) + esc(fill(U.habitNew, { name: W.habits[k].name, n: z.uses[k] })) + '</span>').join('') + '</p>' : '';
   // once, for someone who cleared the Old Barn before the Coppice could be walked
   function newAreaSheet() { const p = S.prof; sheet('<h2>' + esc(U.newAreaTitle) + '</h2><p class="lede">' + esc(U.newAreaLine) + '</p><p class="lede">' + esc(p.saved ? U.newAreaSaved : U.newAreaNoSet) + '</p>' + (p.saved ? '<div class="army big kept' + (p.saved.army.length > 6 ? ' many' : '') + '">' + unitsSet(p.saved) + '</div>' : '') + '<div class="foot flat">' + btn('ok', U.gotIt) + '</div>', { stay: 1, ok: () => { delete p.newArea; save(); title('area2'); } }); }
@@ -199,16 +200,18 @@
   const medalState = (a, n) => hasMedal(a, n) ? 'won' : G.levelOpen(S.prof.medals, a, n) ? 'open' : 'locked';
   const medalRow = a => '<span class="medalrow" role="img" aria-label="' + esc(fill(U.medalsHave, { n: LV.filter(n => hasMedal(a, n)).length })) + '">' + LV.map(n => WP_WORLD.medal(n, medalState(a, n))).join('') + '</span>';
   // the level to suggest: where they last played, or the next one up once that is beaten. Someone new to chess starts at the bottom
-  function levelFor(a, last) {
-    const p = S.prof, T = p.testDone; let n = G.bestOpen(p.medals, a, last || p.level || (p.coach ? 1 : T ? T.n >= 4 ? 3 : 2 : p.road2 ? 3 : 1));
-    while (hasMedal(a, n) && n < LV.length && G.levelOpen(p.medals, a, n + 1)) n++; return n;
+  function levelFor(a, last, set) {
+    const p = S.prof, T = p.testDone; let n = G.bestOpen(p.medals, a, Math.min(set ? G.levelOf(set) : LV.length, last || p.level || (p.coach ? 1 : T ? T.n >= 4 ? 3 : 2 : p.road2 ? 3 : 1)));
+    while (hasMedal(a, n) && n < LV.length && G.levelOpen(p.medals, a, n + 1) && (!set || G.setPlays(set, n + 1))) n++; return n;
   }
   function pickLevel(a, go, o) {
-    o = o || {}; const p = S.prof, best = levelFor(a, o.last), both = a === 1 && p.road2 && !o.one; let road = o.road || p.road;
-    const row = n => { const st = medalState(a, n), shut = st === 'locked', need = G.LEVELS[n].needs; return '<button class="lvl' + (n === best ? ' best' : '') + (shut ? ' shut' : '') + '" data-a="lvl" data-n="' + n + '"' + (shut ? ' aria-disabled="true"' : '') + '>' + WP_WORLD.medal(n, st) + '<span class="txt"><span class="h3">' + esc(levelName(n)) + (n === best ? '<i class="tag">' + esc(U.levelStart) + '</i>' : '') + '</span><span class="sub">' + esc(shut ? fill(U.levelLocked, { place: inText(W.areas[a].dungeon), level: levelName(need) }) : W.levels[n].line) + '</span></span></button>'; };
+    o = o || {}; const p = S.prof, best = levelFor(a, o.last, o.set), both = a === 1 && p.road2 && !o.one; let road = o.road || p.road;
+    // two locks: the area's own (beat the level below here first), and the chess set brought along (it plays where it was won and below)
+    const lock = n => { const area = medalState(a, n) === 'locked', high = !!o.set && !G.setPlays(o.set, n); return !area && !high ? '' : fill(area && high ? U.levelLockedBoth : high ? U.levelLockedSet : U.levelLocked, { place: inText(W.areas[a].dungeon), level: levelName(G.LEVELS[n].needs || n), barn: inText(W.areas[1].dungeon), own: levelName(n) }); };
+    const row = n => { const why = lock(n), shut = !!why, st = shut && !hasMedal(a, n) ? 'locked' : medalState(a, n); return '<button class="lvl' + (n === best ? ' best' : '') + (shut ? ' shut' : '') + '" data-a="lvl" data-n="' + n + '"' + (shut ? ' aria-disabled="true"' : '') + '>' + WP_WORLD.medal(n, st) + '<span class="txt"><span class="h3">' + esc(levelName(n)) + (n === best ? '<i class="tag">' + esc(U.levelStart) + '</i>' : '') + '</span><span class="sub">' + esc(why || W.levels[n].line) + '</span></span></button>'; };
     const seg = () => '<div class="seg" role="group" aria-label="' + esc(U.chooseStart) + '">' + [1, 2].map(r => '<button data-a="road" data-r="' + r + '" aria-pressed="' + (r === road) + '">' + esc(U[r === 1 ? 'startLearner' : 'startPlayer']) + '</button>').join('') + '</div><p class="sub segline">' + esc(U[road === 1 ? 'startLearnerLine' : 'startPlayerLine']) + '</p>';
-    sheet('<h2>' + esc(U.chooseLevel) + '</h2><p class="sub">' + esc(U.levelLine) + '</p><div class="levels">' + LV.map(row).join('') + '</div>' + (both ? '<div class="segbox">' + seg() + '</div>' : ''), {
-      lvl: b => { const n = +b.dataset.n; if (medalState(a, n) === 'locked') { b.classList.remove('fx-nudge'); void b.offsetWidth; b.classList.add('fx-nudge'); return; } p.level = n; go(n, both ? road : o.road || p.road); },
+    sheet('<h2>' + esc(U.chooseLevel) + '</h2><p class="sub">' + esc(o.set ? fill(G.levelOf(o.set) === 1 ? U.levelLineLow : U.levelLineSet, { level: levelName(G.levelOf(o.set)) }) : U.levelLine) + '</p><div class="levels">' + LV.map(row).join('') + '</div>' + (both ? '<div class="segbox">' + seg() + '</div>' : ''), {
+      lvl: b => { const n = +b.dataset.n; if (lock(n)) { b.classList.remove('fx-nudge'); void b.offsetWidth; b.classList.add('fx-nudge'); return; } p.level = n; go(n, both ? road : o.road || p.road); },
       road: b => { road = +b.dataset.r; $('.segbox').innerHTML = seg(); } });
     $('.sheet').classList.add('levelsheet');
   }
@@ -221,6 +224,7 @@
   }
   // a run of the Coppice: on foot from the Old Barn with what survived ('walk'), or later with the saved chess set ('saved')
   function beginSet(set, from, level) {
+    if (!G.setPlays(set, level)) level = G.levelOf(set);
     fileRun(); const p = S.prof, last = S.run && S.run.log.end; p.runs++;
     S.run = G.newRun({ n: p.runs, level, area: 2, set: JSON.parse(JSON.stringify(set)), from, seed: (Math.random() * 4294967296) >>> 0, seenPuzzles: p.puzzles, now: now() }); if (p.coach) S.run.log.coach = 1;
     if (last) S.run.log.gap = Math.round((now() - last) / 1000); S.screen = 'run'; save(true); resume();
@@ -635,10 +639,10 @@
   function after() {
     const r = S.run, p = S.prof, today = G.setOf(r); if (!p.saved) { p.saved = Object.assign(G.setOf(r), { at: now() }); save(true); }     // the first one saves itself
     const was = p.saved, same = was.n === r.n; let keep = same ? 'today' : '';
-    const card = (k, z, label) => { const h = '<span class="setrow"><span class="h3">' + esc(label) + '</span><span class="sub">' + esc(fill(U.setCount, { n: z.army.length, s: G.strengthIn(z) })) + '</span></span><span class="army kept">' + unitsSet(z) + '</span>' + usesRow(z).replace(/^<p/, '<span').replace(/p>$/, 'span>'); return !same ? '<button class="pick set" data-a="' + k + '" aria-pressed="false">' + h + '</button>' : '<div class="pick set only">' + h + '</div>'; };
+    const card = (k, z, label) => { const h = '<span class="setrow"><span class="h3">' + esc(label) + '</span><span class="sub">' + esc(setLine(z)) + '</span></span><span class="army kept">' + unitsSet(z) + '</span>' + usesRow(z).replace(/^<p/, '<span').replace(/p>$/, 'span>'); return !same ? '<button class="pick set" data-a="' + k + '" aria-pressed="false">' + h + '</button>' : '<div class="pick set only">' + h + '</div>'; };
     show('reward after', '<header class="bar"><span class="h3">' + esc(W.areas[1].dungeon) + '</span><button class="iconbtn" data-a="menu">' + esc(U.menu) + '</button></header><div class="pad head"><h2>' + esc(U.afterTitle) + '</h2><p class="sub">' + esc(!same ? U.afterChoose : U.afterFirst) + '</p></div><div class="picks grow' + (!same ? ' both' : '') + '">' + card('today', today, U.setToday) + (!same ? card('before', was, U.setBefore) : '') + '</div><p class="sub walkline">' + esc(U.walkOnLine) + '</p><div class="foot">' + btn('walk', fill(U.walkOn, { name: inText(W.areas[2].name) }), keep ? '' : 'off') + btn('home', U.toWorld, keep ? 'quiet' : 'quiet off') + '</div>');
     const pick = k => () => { keep = k; $$('.pick.set').forEach(x => { const on = x.dataset.a === k; x.classList.toggle('on', on); x.setAttribute('aria-pressed', on); }); $$('.foot .btn').forEach(x => x.classList.remove('off')); }, settle = () => { if (!keep) return false; if (keep === 'today') p.saved = Object.assign(today, { at: now() }); return true; };
-    acts = { today: pick('today'), before: pick('before'), walk: () => { if (keep) pickLevel(2, n => { if (settle()) beginSet(today, 'walk', n); }, { last: G.levelOf(r) }); }, home: () => { if (settle()) home('area2'); } };
+    acts = { today: pick('today'), before: pick('before'), walk: () => { if (keep) pickLevel(2, n => { if (settle()) beginSet(today, 'walk', n); }, { last: G.levelOf(r), set: today }); }, home: () => { if (settle()) home('area2'); } };
   }
 
   // ---- start ----

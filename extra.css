@@ -311,6 +311,7 @@ html,body,#app{height:100%}
 
 /* ---------- the five levels and their medals ---------- */
 .medal{display:block;overflow:visible}
+.after .setrow{display:block}.after .setrow .h3,.after .setrow .sub{display:block;text-align:left}
 .levelsheet .levels{display:flex;flex-direction:column;gap:7px;margin:10px 0 4px}
 .lvl{display:grid;grid-template-columns:42px 1fr;align-items:center;gap:11px;width:100%;min-height:58px;padding:7px 12px 7px 9px;text-align:left;border-radius:var(--r-m);background:var(--wood);color:var(--ink);box-shadow:inset 0 0 0 2px var(--wood-edge),0 3px 0 var(--wood-edge)}
 .lvl .medal{width:42px;height:42px}.lvl .txt{display:block;min-width:0}.lvl .h3{display:flex;align-items:center;gap:8px;font-size:17.5px;line-height:1.15}.lvl .sub{display:block;margin:1px 0 0;font-size:13.5px;line-height:1.25;color:var(--ink-soft)}

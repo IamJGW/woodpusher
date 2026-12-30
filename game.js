@@ -33,6 +33,8 @@
   // medals: { area: { level: when } }. Beating an area on medium opens hard in that area, and hard opens very hard. To open a level everywhere at once, look through every area here instead.
   const levelOpen = (medals, area, n) => { const need = LEVELS[n].needs; return !need || !!(medals && medals[area] && medals[area][need]); };
   const bestOpen = (medals, area, n) => { while (n > 1 && !levelOpen(medals, area, n)) n--; return n; };
+  // a saved chess set plays on the level it was won on and on easier ones (Justin's choice, Dec 30). A set saved before there were levels was won on medium.
+  const setPlays = (set, n) => n <= levelOf(set);
   const PAY = { easy: { str: 1, cards: ['minor', 'P', 'habit'] }, hard: { str: 1, cards: ['N', 'B', 'R'] }, puzzle: { str: 2, cards: ['habit', 'P'] }, dungeon: { str: 1, cards: ['N', 'B', 'R'] } };
   // Habits are helpers with a few uses for the run. The player spends one on a turn of their choice. A card, the Learner's start and the Workshop each give USES more.
   const HABITS = ['danger', 'loose', 'takeback'], USES = 3;
@@ -364,5 +366,5 @@
     curLog(run).cost = p.t; nextStop(run); return { passed: false, t: p.t, left: p.s, gone };
   }
 
-  root.WP_GAME = { LEVELS, MEDIUM, levelOf, levelOpen, bestOpen, ITEMS, MARKS, TIMBER, woodOf, setOf, setFromLog, strengthIn, powerOf, LIMIT, LIMIT_DUNGEON, costOf, maxOf, earned, timberOf, timberLines, marksOf, marksWon, AREAS, PAY, HABITS, USES, FULL, countOf, room, cardsAt, tidyOffer, usesOf, isOn, looseNow, noUse, spend, MAX_STRENGTH, newRun, setup, fairStart, startFight, startPuzzle, move, takeBack, canTakeBack, leaveFight, offer, growPiece, takeReward, addPiece, addHabit, canGrow, grow, puzzleNow, tryPuzzle, nextPuzzle, leavePuzzle, makeMap, placeAt, rowsOf, gamesOf, options, go, infoOf, inDungeon, gameNo, stopInfo, skillOf, pos, end, rnd, sameAnswer };
+  root.WP_GAME = { LEVELS, MEDIUM, levelOf, levelOpen, bestOpen, setPlays, ITEMS, MARKS, TIMBER, woodOf, setOf, setFromLog, strengthIn, powerOf, LIMIT, LIMIT_DUNGEON, costOf, maxOf, earned, timberOf, timberLines, marksOf, marksWon, AREAS, PAY, HABITS, USES, FULL, countOf, room, cardsAt, tidyOffer, usesOf, isOn, looseNow, noUse, spend, MAX_STRENGTH, newRun, setup, fairStart, startFight, startPuzzle, move, takeBack, canTakeBack, leaveFight, offer, growPiece, takeReward, addPiece, addHabit, canGrow, grow, puzzleNow, tryPuzzle, nextPuzzle, leavePuzzle, makeMap, placeAt, rowsOf, gamesOf, options, go, infoOf, inDungeon, gameNo, stopInfo, skillOf, pos, end, rnd, sameAnswer };
 })(typeof self !== 'undefined' ? self : globalThis);
